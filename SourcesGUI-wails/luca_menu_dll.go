@@ -319,7 +319,11 @@ func (a *App) LucaMenuGenerate(req LucaMenuGenerateRequest) string {
 			return "ERROR"
 		}
 	}
-	for _, name := range []string{"version.c", proxyDLL + ".def", "Makefile"} {
+	proxySources := []string{"version.c", proxyDLL + ".def", "Makefile"}
+	if proxyDLL == "winmm" {
+		proxySources = append(proxySources, "winmm_steam_audio.inc")
+	}
+	for _, name := range proxySources {
 		if err := copyFile(filepath.Join(inv.KitDir, name), filepath.Join(req.OutputDir, name)); err != nil {
 			a.logError(fmt.Sprintf("Luca DLL: cannot copy %s from proxy dll folder: %v", name, err))
 			return "ERROR"

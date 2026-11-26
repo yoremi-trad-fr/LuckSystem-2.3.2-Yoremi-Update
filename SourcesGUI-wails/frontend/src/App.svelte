@@ -412,7 +412,7 @@
     lucaMenuDllAvailable = await SupportsLucaMenuDLL();
     lsPath = await GetLuckSystemPath();
     if (lsPath) {
-      addLine('LuckSystem 2.3.2 - Yoremi fork v3.31');
+      addLine('LuckSystem 2.3.2 - Yoremi fork v3.32');
       addLine('Executable: ' + lsPath);
       // Scan data/ folder for game presets
       gamePresets = (await ScanGameData()) || [];
@@ -968,7 +968,7 @@
           <h2>{categoryLabel(activeCategory, uiLanguage)}</h2>
           <p>{categoryDescription(activeCategory, uiLanguage)}</p>
         </div>
-        <span class="version-badge">Yoremi fork · v3.31</span>
+        <span class="version-badge">Yoremi fork · v3.32</span>
       </div>
 
       <div class="operation-tabs" role="tablist" aria-label={t('Opérations disponibles', 'Available operations', uiLanguage)}>
@@ -1582,7 +1582,7 @@
         <div class="form-title">{t('À propos', 'About', uiLanguage)}</div>
         <div class="about-panel">
           <div class="about-logo">LuckSystem</div>
-          <div class="about-subtitle">Fork · Yoremi-v3.31</div>
+          <div class="about-subtitle">Fork · Yoremi-v3.32</div>
           <div class="about-desc">
             {t("Interface graphique pour LuckSystem, l'outil de traduction de visual novels Visual Art's / Key.", "Graphical interface for LuckSystem, the Visual Art's / Key visual novel translation tool.", uiLanguage)}<br>
             {t('Inclut des correctifs CZ (CZ1, CZ4), script et PAK, ainsi que la gestion des processus.', 'Includes CZ (CZ1, CZ4), script, and PAK fixes, plus process management.', uiLanguage)}
@@ -1597,7 +1597,7 @@
               <span class="about-link-url">https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update</span>
             </div>
           </div>
-          <div class="about-version">v3.31 GUI · Wails + Svelte</div>
+          <div class="about-version">v3.32 GUI · Wails + Svelte</div>
         </div>
       {/if}
       </section>

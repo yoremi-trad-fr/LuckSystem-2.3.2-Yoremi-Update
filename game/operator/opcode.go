@@ -55,7 +55,7 @@ func (op *OP) Read(export bool) []uint16 {
 			Export: export,
 		})
 		op.index++
-
+		op.offset++
 	} else {
 		op.offset = len(op.data)
 	}

@@ -87,8 +87,10 @@ func TestParseLBEEMixedEncodingProfile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(definition), "timeGetDevCaps") {
-		t.Fatal("winmm.def must forward timeGetDevCaps for dynamically loaded graphics drivers")
+	for _, name := range []string{"timeGetDevCaps", "mixerSetControlDetails", "mixerGetControlDetailsA", "waveInOpen", "waveOutOpen"} {
+		if !strings.Contains(strings.Join(strings.Fields(string(definition)), " "), name+" = LKPRX_"+name) {
+			t.Errorf("winmm.def does not forward %s", name)
+		}
 	}
 }
 
@@ -393,7 +395,7 @@ func TestLBEEMixedWinMMDLLIntegration(t *testing.T) {
 	}
 
 	outputDir := t.TempDir()
-	for _, rel := range []string{"version.c", "winmm.def", filepath.Join("LBEE", "mixed_patches.py")} {
+	for _, rel := range []string{"version.c", "winmm.def", "winmm_steam_audio.inc", filepath.Join("LBEE", "mixed_patches.py")} {
 		if err := copyFile(filepath.Join(kit, rel), filepath.Join(outputDir, filepath.Base(rel))); err != nil {
 			t.Fatal(err)
 		}

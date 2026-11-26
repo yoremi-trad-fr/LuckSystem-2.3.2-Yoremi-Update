@@ -24,31 +24,15 @@ func (g *LB_EN) Init(ctx *runtime.Runtime) {
 }
 
 func (g *LB_EN) MESSAGE(ctx *runtime.Runtime) engine.HandlerFunc {
-	code := ctx.Code()
-	var voiceId uint16
-	var msgStr_jp string
-	var msgStr_en string
-	var end uint8
-
-	next := GetParam(code.ParamBytes, &voiceId)
-	next = GetParam(code.ParamBytes, &msgStr_jp, next, 0, ctx.TextCharset)
-	next = GetParam(code.ParamBytes, &msgStr_en, next, 0, ctx.TextCharset)
-	GetParam(code.ParamBytes, &end, next)
-	ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-		voiceId,
-		&script.StringParam{
-			Data:   msgStr_jp,
-			Coding: ctx.TextCharset,
-		}, &script.StringParam{
-			Data:   msgStr_en,
-			Coding: ctx.TextCharset,
-		},
-		end,
-		[]bool{true, true, true, false},
-	)
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	voiceID := op.ReadUInt16(true)
+	japanese := op.ReadString(true, ctx.TextCharset)
+	op.ReadString(true, ctx.TextCharset)
+	// Saya's scenes include additional flags and expressions after the text.
+	op.Read(false)
+	op.SetOperateParams()
 	return func() {
-		// 这里是执行内容
-		ctx.Engine.MESSAGE(voiceId, msgStr_jp)
+		ctx.Engine.MESSAGE(voiceID, japanese)
 		ctx.ChanEIP <- 0
 	}
 }
@@ -150,154 +134,85 @@ func (g *LB_EN) IMAGELOAD(ctx *runtime.Runtime) engine.HandlerFunc {
 	}
 }
 
+// BATTLE contains both plain text pairs and text assembled around expressions.
+// Preserve the complete payload, including extra segments and control arguments.
 func (g *LB_EN) BATTLE(ctx *runtime.Runtime) engine.HandlerFunc {
 	code := ctx.Code()
-	var battleId uint16
-	var msgStr_jp string
-	var msgStr_en string
-	var exprStr string
-	var var1 uint16
-	var var2 uint16
-	var var3 uint16
+	op := NewOP(ctx, code.ParamBytes, 0)
+	battleID := op.ReadUInt16(true)
+	var message string
 
-	next := GetParam(code.ParamBytes, &battleId)
-	if len(code.ParamBytes) <= next {
-		list, end := AllToUint16(code.ParamBytes)
-		if end >= 0 {
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				list,
-				code.ParamBytes[end],
-			)
-		} else {
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				list,
-			)
-		}
-	} else if battleId == 301 || battleId == 302 {
-		GetParam(code.ParamBytes, &var1, next)
-		ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-			battleId,
-			var1,
-			[]bool{true, true},
-		)
-	} else if battleId == 300 {
-		GetParam(code.ParamBytes, &msgStr_jp, next, 0, ctx.ExprCharset)
-		ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-			battleId,
-			&script.StringParam{
-				Data:   msgStr_jp,
-				Coding: ctx.ExprCharset,
-			},
-			[]bool{true, true},
-		)
-	} else if battleId == 101 {
-		next = GetParam(code.ParamBytes, &var1, next)
-		next = GetParam(code.ParamBytes, &var2, next)
-		if var2 == 0 {
-			next = GetParam(code.ParamBytes, &var3, next)
-			next = GetParam(code.ParamBytes, &exprStr, next, 0, ctx.ExprCharset)
-			next = GetParam(code.ParamBytes, &msgStr_jp, next, 0, ctx.TextCharset)
-			GetParam(code.ParamBytes, &msgStr_en, next, 0, ctx.TextCharset)
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				battleId,
-				var1,
-				var2,
-				var3,
-				&script.StringParam{
-					Data:   exprStr,
-					Coding: ctx.ExprCharset,
-				},
-				&script.StringParam{
-					Data:   msgStr_jp,
-					Coding: ctx.TextCharset,
-				},
-				&script.StringParam{
-					Data:   msgStr_en,
-					Coding: ctx.TextCharset,
-				},
-				[]bool{true, true, true, true, true, true, true},
-			)
-		} else {
-			next := GetParam(code.ParamBytes, &battleId)
-			next = GetParam(code.ParamBytes, &var1, next)
-			next = GetParam(code.ParamBytes, &msgStr_jp, next, 0, ctx.TextCharset)
-			GetParam(code.ParamBytes, &msgStr_en, next, 0, ctx.TextCharset)
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				battleId,
-				var1,
-				&script.StringParam{
-					Data:   msgStr_jp,
-					Coding: ctx.TextCharset,
-				},
-				&script.StringParam{
-					Data:   msgStr_en,
-					Coding: ctx.TextCharset,
-				},
-				[]bool{true, true, true, true},
-			)
-		}
-	} else if battleId == 102 {
-		next = GetParam(code.ParamBytes, &var1, next)
-		if var1 == 0 {
-			next = GetParam(code.ParamBytes, &var2, next)
-			next = GetParam(code.ParamBytes, &exprStr, next, 0, ctx.ExprCharset)
-			next = GetParam(code.ParamBytes, &msgStr_jp, next, 0, ctx.TextCharset)
-			GetParam(code.ParamBytes, &msgStr_en, next, 0, ctx.TextCharset)
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				battleId,
-				var1,
-				var2,
-				&script.StringParam{
-					Data:   exprStr,
-					Coding: ctx.ExprCharset,
-				},
-				&script.StringParam{
-					Data:   msgStr_jp,
-					Coding: ctx.TextCharset,
-				},
-				&script.StringParam{
-					Data:   msgStr_en,
-					Coding: ctx.TextCharset,
-				},
-				[]bool{true, true, true, true, true, true},
-			)
-		} else {
-			next := GetParam(code.ParamBytes, &battleId)
-			next = GetParam(code.ParamBytes, &msgStr_jp, next, 0, ctx.TextCharset)
-			GetParam(code.ParamBytes, &msgStr_en, next, 0, ctx.TextCharset)
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				battleId,
-				&script.StringParam{
-					Data:   msgStr_jp,
-					Coding: ctx.TextCharset,
-				},
-				&script.StringParam{
-					Data:   msgStr_en,
-					Coding: ctx.TextCharset,
-				},
-				[]bool{true, true, true},
-			)
-		}
+	if !op.CanRead() {
+		op.SetOperateParams()
 	} else {
-		list, end := AllToUint16(code.ParamBytes)
-		if end >= 0 {
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				list,
-				code.ParamBytes[end],
-			)
-		} else {
-			ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-				list,
-			)
+		switch battleID {
+		case 301, 302:
+			op.ReadUInt16(true)
+		case 300:
+			op.ReadString(true, ctx.ExprCharset)
+		case 101:
+			op.ReadUInt16(true) // Voice identifier.
+			if ToUint16(code.ParamBytes[op.offset:]) == 0 {
+				op.ReadUInt16(true)
+				op.ReadUInt16(true)
+				op.ReadString(true, ctx.ExprCharset)
+			}
+			message = op.ReadString(true, ctx.TextCharset)
+			op.ReadString(true, ctx.TextCharset)
+		case 102, 103:
+			if battleID == 103 && !hasBattle103Text(code.ParamBytes[op.offset:]) {
+				op.Read(true)
+				break
+			}
+			if battleID == 102 && ToUint16(code.ParamBytes[op.offset:]) == 0 {
+				op.ReadUInt16(true)
+				op.ReadUInt16(true)
+				op.ReadString(true, ctx.ExprCharset)
+			}
+			message = op.ReadString(true, ctx.TextCharset)
+			op.ReadString(true, ctx.TextCharset)
+			for op.CanRead() {
+				op.ReadString(true, ctx.ExprCharset)
+				op.ReadString(true, ctx.TextCharset)
+				op.ReadString(true, ctx.TextCharset)
+			}
+		default:
+			op.Read(true)
 		}
+		// Some variants carry additional arguments, such as BATTLE(300)'s "0".
+		if op.CanRead() {
+			op.Read(false)
+		}
+		op.SetOperateParams()
 	}
 
 	return func() {
-		// 这里是执行内容
-		ctx.Engine.MESSAGE(battleId, msgStr_jp)
+		ctx.Engine.MESSAGE(battleID, message)
 		ctx.ChanEIP <- 0
 	}
 }
+
+// Subtype 103 has two bilingual pairs separated by a variable expression.
+// Keep unfamiliar variants as raw parameters.
+func hasBattle103Text(payload []byte) bool {
+	pos := 0
+	for _, width := range [...]int{2, 2, 1, 2, 2} {
+		if width == 1 && (pos >= len(payload) || payload[pos] != '#') {
+			return false
+		}
+		for {
+			if pos+width > len(payload) {
+				return false
+			}
+			pos += width
+			if payload[pos-width] == 0 && payload[pos-1] == 0 {
+				break
+			}
+		}
+	}
+	return pos == len(payload)
+}
+
 func (g *LB_EN) TASK(ctx *runtime.Runtime) engine.HandlerFunc {
 	code := ctx.Code()
 	var TaskID uint16
@@ -600,49 +515,59 @@ func (g *LB_EN) SAYAVOICETEXT(ctx *runtime.Runtime) engine.HandlerFunc {
 	}
 }
 func (g *LB_EN) EQU(ctx *runtime.Runtime) engine.HandlerFunc {
-	code := ctx.Code()
-	var value uint16
-	var exprStr string
-
-	next := GetParam(code.ParamBytes, &value)
-	GetParam(code.ParamBytes, &exprStr, next, 0, ctx.ExprCharset)
-	ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-		value,
-		exprStr,
-		ctx.ExprCharset,
-	)
-	return func() {
-		ctx.ChanEIP <- 0
-	}
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	op.ReadUInt16(true)
+	op.ReadString(true, ctx.ExprCharset)
+	op.Read(false)
+	op.SetOperateParams()
+	return func() { ctx.ChanEIP <- 0 }
 }
+
 func (g *LB_EN) EQUN(ctx *runtime.Runtime) engine.HandlerFunc {
-	code := ctx.Code()
-	var key uint16
-	var value uint16
-
-	next := GetParam(code.ParamBytes, &key)
-	if next < len(code.ParamBytes) {
-		GetParam(code.ParamBytes, &value, next)
-		ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-			key,
-			value,
-		)
-	} else {
-		ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-			key,
-		)
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	op.ReadUInt16(true)
+	if op.CanRead() {
+		op.ReadUInt16(true)
 	}
+	op.Read(false)
+	op.SetOperateParams()
+	return func() { ctx.ChanEIP <- 0 }
+}
 
+func (g *LB_EN) ADD(ctx *runtime.Runtime) engine.HandlerFunc {
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	op.ReadUInt16(true)
+	op.ReadString(true, ctx.ExprCharset)
+	op.Read(false)
+	op.SetOperateParams()
+	return func() { ctx.ChanEIP <- 0 }
+}
+
+func (g *LB_EN) FARCALL(ctx *runtime.Runtime) engine.HandlerFunc {
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	index := op.ReadUInt16(true)
+	file := op.ReadString(true, ctx.ExprCharset)
+	destination := op.ReadFileJump(true, file)
+	op.Read(false)
+	op.SetOperateParams()
 	return func() {
-		//var keyStr string
-		//if key <= 1 {
-		//	keyStr = ToString("%d", key)
-		//} else {
-		//	keyStr = ToString("#%d", key)
-		//}
+		ctx.Engine.FARCALL(index, file, destination)
 		ctx.ChanEIP <- 0
 	}
 }
+
+func (g *LB_EN) ONGOTO(ctx *runtime.Runtime) engine.HandlerFunc {
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	op.ReadString(true, ctx.ExprCharset)
+	// Indexed branches contain a table of local instruction offsets.
+	// Register each destination so translated text can change the code size.
+	for op.CanRead() {
+		op.ReadJump(true)
+	}
+	op.SetOperateParams()
+	return func() { ctx.ChanEIP <- 0 }
+}
+
 func (g *LB_EN) EQUV(ctx *runtime.Runtime) engine.HandlerFunc {
 	code := ctx.Code()
 	var key uint16
@@ -694,29 +619,10 @@ func (g *LB_EN) VARSTR_SET(ctx *runtime.Runtime) engine.HandlerFunc {
 
 // For some reason some scripts are not parsed if this opcode is not specified for LB_EN
 func (g *LB_EN) MOVE(ctx *runtime.Runtime) engine.HandlerFunc {
-	code := ctx.Code()
-	var val1 uint8
-	var val2 uint16
-	var val3 uint16
-	var height int16
-	var width uint16
-
-	next := GetParam(code.ParamBytes, &val1)
-	next = GetParam(code.ParamBytes, &val2, next)
-	next = GetParam(code.ParamBytes, &val3, next)
-	next = GetParam(code.ParamBytes, &height, next)
-	GetParam(code.ParamBytes, &width, next)
-	ctx.Script.SetOperateParams(ctx.CIndex, ctx.RunMode,
-		val1,
-		val2,
-		val3,
-		height,
-		width,
-	)
-	return func() {
-		// 这里是执行 与虚拟机逻辑有关的代码
-
-		// 下一步执行地址，为0则表示紧接着向下
-		ctx.ChanEIP <- 0
-	}
+	op := NewOP(ctx, ctx.Code().ParamBytes, 0)
+	op.ReadUInt8(true)
+	// Coordinate layouts vary. Keep every remaining word in its original order.
+	op.Read(true)
+	op.SetOperateParams()
+	return func() { ctx.ChanEIP <- 0 }
 }

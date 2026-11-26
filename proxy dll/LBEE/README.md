@@ -8,10 +8,10 @@ ways:
 - Its hardcoded strings mix UTF-8 and UTF-16LE, and one supplied patch is in
   `.rsrc` rather than `.rdata`.
 
-The shared proxy therefore builds as a 32-bit `winmm.dll` for LBEE. It forwards
-the timer functions used by the game and dynamically loaded graphics drivers
-(`timeBeginPeriod`, `timeEndPeriod`, `timeGetDevCaps`, and `timeGetTime`) to the
-real Windows system DLL. Do not install `version.dll` alongside it.
+The shared proxy builds as a 32-bit `winmm.dll` for LBEE. It forwards
+the timer, mixer, and waveform functions required by the game and Steam to the
+real Windows DLL. Keep `winmm_steam_audio.inc` with `version.c` when building a
+Windows x86 kit manually.
 
 ## GUI workflow (v3.30+)
 

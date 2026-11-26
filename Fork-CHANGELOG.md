@@ -1,4 +1,20 @@
+# V3.32 — Little Busters! English Edition mini-games
 
+26/11/2026
+
+## Script round trips
+
+- Preserve the complete LBEE combat payload in `BATTLE`, including bilingual
+  segments around expressions and the text form of subtype 103.
+- Retain extra parameters in the affected LBEE commands and relocate every
+  destination in `ONGOTO` when the preceding data changes size.
+- Advance past the final byte of odd-length raw operands.
+
+## Windows DLL workflow
+
+- Forward the WinMM mixer and waveform functions imported by the Steam client
+  through the LBEE x86 proxy. The GUI includes the required source in generated kits.
+- Verify each original LBEE string before applying its replacement in memory.
 
 # V3.31 — Modern LuckSystem GUI and application icon
 

@@ -1,4 +1,4 @@
-# LuckSystem 2.3.2 — Yoremi Fork (v3.31)
+# LuckSystem 2.3.2 — Yoremi Fork (v3.32)
 
 Fork de [LuckSystem](https://github.com/wetor/LuckSystem) avec corrections de bugs, support de nouveaux formats, et interface graphique pour la traduction de visual novels Visual Art's/Key.
 
@@ -75,7 +75,7 @@ Une version Linux est disponible en binaires séparés (GUI + CLI). Voir les rel
 
 A Linux version is available as separate binaries (GUI + CLI). See the releases for download.
 
-The Luca menu DLL hook is not included in the Linux GUI. Version 3.31
+The Luca menu DLL hook is not included in the Linux GUI. Version 3.32
 keeps this workflow Windows-only because it relies on Windows DLL proxy loading
 and Win32 memory APIs. Wine support is deferred until there is a user request.
 
@@ -83,7 +83,15 @@ and Win32 memory APIs. Wine support is deferred until there is a user request.
 
 ## Patches
 
-### Version 3.31 — *(latest)*
+### Version 3.32 — *(latest)*
+
+47. **LBEE script round trips** preserve compound combat text and relocate jump tables when translated strings change length.
+
+48. **LBEE WinMM proxy** forwards the audio imports required by Steam and checks the original text before replacing it.
+
+The scripts supplied with the French mini-game translation pack can be recompiled against David’s French `SCRIPT.PAK` using the `LB_EN` preset. The separate baseball test uses the Windows x86 custom `PATCHES` workflow.
+
+### Version 3.31
 
 45. **Modern LuckSystem GUI redesign** — `SourcesGUI-wails/frontend/src/App.svelte`, `SourcesGUI-wails/frontend/src/style.css`, `SourcesGUI-wails/frontend/src/Icon.svelte`
     - Replaces the long legacy sidebar with six clear categories and contextual operation tabs.

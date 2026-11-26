@@ -25,6 +25,7 @@
  */
 
 #include <windows.h>
+#include <mmsystem.h>
 #include <stdio.h>
 #include <stdarg.h>
 #include <string.h>
@@ -96,6 +97,12 @@ static fn_timeEndPeriod   p_timeEndPeriod;
 static fn_timeGetDevCaps  p_timeGetDevCaps;
 static fn_timeGetTime     p_timeGetTime;
 
+#define STEAM_AUDIO(name, parameters, arguments) \
+    typedef MMRESULT (WINAPI *fn_##name) parameters; \
+    static fn_##name p_##name;
+#include "winmm_steam_audio.inc"
+#undef STEAM_AUDIO
+
 #else
 
 #define PROXY_DLL_NAME "version.dll"
@@ -130,7 +137,7 @@ static fn_VerLanguageNameW        p_VerLanguageNameW;
 
 #endif
 
-static void load_real_proxy_dll(void) {
+static void init_real_proxy_dll(void) {
     if (g_hRealDll) return;
     char path[MAX_PATH];
     UINT n = GetSystemDirectoryA(path, MAX_PATH);
@@ -146,6 +153,10 @@ static void load_real_proxy_dll(void) {
     LOAD(timeEndPeriod);
     LOAD(timeGetDevCaps);
     LOAD(timeGetTime);
+
+#define STEAM_AUDIO(name, parameters, arguments) LOAD(name);
+#include "winmm_steam_audio.inc"
+#undef STEAM_AUDIO
 #else
     LOAD(GetFileVersionInfoSizeA);
     LOAD(GetFileVersionInfoSizeW);
@@ -162,6 +173,26 @@ static void load_real_proxy_dll(void) {
 #endif
 #undef LOAD
 }
+
+#ifdef LUCKPROXY_WINMM
+static BOOL CALLBACK init_real_winmm(PINIT_ONCE once, PVOID parameter, PVOID *context) {
+    (void)once;
+    (void)parameter;
+    (void)context;
+    init_real_proxy_dll();
+    return g_hRealDll != NULL;
+}
+
+static void load_real_proxy_dll(void) {
+    static INIT_ONCE once = INIT_ONCE_STATIC_INIT;
+    InitOnceExecuteOnce(&once, init_real_winmm, NULL, NULL);
+}
+#else
+static void load_real_proxy_dll(void) {
+    init_real_proxy_dll();
+}
+#endif
+
 
 /* ------------------------------------------------------------------ */
 /*  Exports (forward to real DLL)                                       */
@@ -185,6 +216,14 @@ DWORD WINAPI LKPRX_timeGetTime(void) {
     load_real_proxy_dll();
     return p_timeGetTime ? p_timeGetTime() : GetTickCount();
 }
+
+#define STEAM_AUDIO(name, parameters, arguments) \
+    MMRESULT WINAPI LKPRX_##name parameters { \
+        load_real_proxy_dll(); \
+        return p_##name ? p_##name arguments : MMSYSERR_NODRIVER; \
+    }
+#include "winmm_steam_audio.inc"
+#undef STEAM_AUDIO
 
 #else
 
@@ -250,6 +289,12 @@ static BOOL sentinel_ready(const BYTE *base) {
 
 static void apply_patch(BYTE *base, const LuckPatch *p) {
     BYTE *addr = base + p->rva;
+#ifdef LUCKPROXY_WINMM
+    if (memcmp(addr, p->expected, p->len) != 0) {
+        log_msg("Skipped RVA 0x%X: source text mismatch", p->rva);
+        return;
+    }
+#endif
     DWORD old_protect = 0;
     if (!VirtualProtect(addr, p->len, PAGE_READWRITE, &old_protect)) {
         log_msg("VirtualProtect(RW) failed at RVA 0x%X: err=%lu",
