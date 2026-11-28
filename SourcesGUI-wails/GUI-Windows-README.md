@@ -1,4 +1,4 @@
-# LuckSystem GUI (Windows) — Yoremi fork v3.32
+# LuckSystem GUI (Windows) — Yoremi fork v3.33
 
 Graphical interface for [LuckSystem](https://github.com/wetor/LuckSystem), the Visual Art's/Key visual novel translation toolkit.
 
@@ -65,6 +65,7 @@ and **English**. The selection is stored locally and restored on the next run.
 | **Dialogue Extract** | Extract translatable dialogue from decompiled scripts to TSV (single file or batch) |
 | **Dialogue Import** | Reimport translated dialogue from TSV back into scripts (single file or batch) |
 | **Luca Menu DLL** | Generate a Windows `version.dll` or LBEE `winmm.dll` hook for translated hardcoded Luca menu strings |
+| **LBEE RTWorkQ.dll** | In **Tools**, export a community hook's JSON dictionary and create a translated copy of the DLL. [Workflow](../proxy%20dll/LBEE/README.md#community-rtworkq-hook) |
 
 ### Font size alias and CZ2 round-trip
 

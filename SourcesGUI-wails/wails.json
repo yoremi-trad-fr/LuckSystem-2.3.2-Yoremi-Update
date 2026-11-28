@@ -6,6 +6,10 @@
   "frontend:build": "npm run build",
   "frontend:dev:watcher": "npm run dev",
   "frontend:dev:serverUrl": "auto",
+  "info": {
+    "productName": "LuckSystemGUI",
+    "productVersion": "3.33.0"
+  },
   "author": {
     "name": "Yoremi",
     "email": "yoremi-trad@proton.me"

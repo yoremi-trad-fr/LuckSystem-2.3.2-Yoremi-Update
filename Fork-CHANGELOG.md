@@ -1,3 +1,15 @@
+# V3.33 — LBEE RTWorkQ dictionary editor
+
+28/11/2026
+
+- Added **Tools → LBEE RTWorkQ.dll** to the Windows GUI. Export a user-supplied
+  community hook's translations or a source-text template in UTF-8 JSON.
+  Import an edited dictionary to create a separate `RTWorkQ.dll`.
+- The hook looks up translations at runtime, so the original byte budget of
+  each executable string slot does not apply to those lookups.
+- Thanks to [dolamroth](https://github.com/dolamroth) for sharing the fixed
+  community hook and documenting the dictionary format in [issue #4](https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update/issues/4).
+
 # V3.32 — Little Busters! English Edition mini-games
 
 26/11/2026

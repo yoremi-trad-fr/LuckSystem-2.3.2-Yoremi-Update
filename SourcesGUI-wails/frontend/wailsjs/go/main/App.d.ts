@@ -6,6 +6,8 @@ export function AudioConvert(arg1:string,arg2:string,arg3:string):Promise<string
 
 export function BGMOVIEExtract(arg1:string,arg2:string):Promise<string>;
 
+export function BuildLBEERTWorkQ(arg1:string,arg2:string,arg3:string):Promise<number>;
+
 export function DialogueDetectFormat(arg1:string):Promise<main.DialogueFormatInfo>;
 
 export function DialogueExtractBatch(arg1:string,arg2:string,arg3:Array<number>):Promise<string>;
@@ -15,6 +17,8 @@ export function DialogueExtractFile(arg1:string,arg2:string,arg3:Array<number>):
 export function DialogueImportBatch(arg1:string,arg2:string,arg3:number,arg4:string):Promise<string>;
 
 export function DialogueImportFile(arg1:string,arg2:string,arg3:number,arg4:string):Promise<string>;
+
+export function ExportLBEERTWorkQ(arg1:string,arg2:string,arg3:boolean):Promise<number>;
 
 export function FontEdit(arg1:string,arg2:string,arg3:string,arg4:string,arg5:string,arg6:string,arg7:boolean,arg8:boolean,arg9:number,arg10:boolean,arg11:boolean,arg12:number,arg13:number,arg14:number,arg15:number,arg16:number):Promise<string>;
 

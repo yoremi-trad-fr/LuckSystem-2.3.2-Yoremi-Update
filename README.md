@@ -1,4 +1,4 @@
-# LuckSystem 2.3.2 — Yoremi Fork (v3.32)
+# LuckSystem 2.3.2 — Yoremi Fork (v3.33)
 
 Fork de [LuckSystem](https://github.com/wetor/LuckSystem) avec corrections de bugs, support de nouveaux formats, et interface graphique pour la traduction de visual novels Visual Art's/Key.
 
@@ -58,6 +58,7 @@ A graphical interface is available in this fork, built with Wails (Go + Svelte).
 - **Windows only:** Luca Menu DLL hook generator for AIR, Kanon, Harmonia HD, LOOPERS, and Little Busters English Edition, with mixed UTF-8/UTF-16LE budget checks and automatic x64 `version.dll` or x86 `winmm.dll` compilation
 - **LBEE Russian preset:** the GUI can preload the validated Russian menu text and build the bundled 1,034-patch `russian_preset.py` WinMM hook without manual entry
 - **LBEE custom PATCHES import:** the Luca DLL page can load a Python `.py` file that defines `PATCHES`, copy it as `custom_patches.py`, and generate the x86 `winmm.dll` directly from that table
+- **LBEE RTWorkQ dictionary editor (Windows):** export and replace the UTF-8 JSON dictionary in a user-supplied community `RTWorkQ.dll` hook. [Workflow](proxy%20dll/LBEE/README.md#community-rtworkq-hook)
 - **Bilingual GUI:** the title bar provides a persistent **Français / English** interface selector, including the Luca/LBEE workflow, help text, dialogs, and console controls
 - Image Export / Import (single file + batch folder mode)
 - Real-time console output with automatic expansion while a task is running
@@ -75,15 +76,22 @@ Une version Linux est disponible en binaires séparés (GUI + CLI). Voir les rel
 
 A Linux version is available as separate binaries (GUI + CLI). See the releases for download.
 
-The Luca menu DLL hook is not included in the Linux GUI. Version 3.32
-keeps this workflow Windows-only because it relies on Windows DLL proxy loading
-and Win32 memory APIs. Wine support is deferred until there is a user request.
+The Luca Menu DLL and LBEE RTWorkQ workflows are available in the Windows GUI.
+They rely on Windows DLL loading and Win32 APIs.
 
 ---
 
 ## Patches
 
-### Version 3.32 — *(latest)*
+### Version 3.33 — *(latest)*
+
+49. **LBEE RTWorkQ dictionary editor** in **Tools → LBEE RTWorkQ.dll** exports
+    the existing translations or a source-text template as UTF-8 JSON. Import
+    the edited JSON to create a new DLL from the fixed community hook.
+    Thanks to [dolamroth](https://github.com/dolamroth) for sharing the hook
+    and documenting the dictionary format in [issue #4](https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update/issues/4).
+
+### Version 3.32
 
 47. **LBEE script round trips** preserve compound combat text and relocate jump tables when translated strings change length.
 

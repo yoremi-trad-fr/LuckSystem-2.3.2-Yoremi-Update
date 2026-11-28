@@ -78,3 +78,29 @@ When the selected executable is already unpacked, all patches are applied
 synchronously during DLL attach. This ensures startup menu strings are changed
 before LBEE copies them into its runtime UI structures. Packed builds retain
 the SteamStub polling worker.
+
+## Community RTWorkQ hook
+
+The hook shared by [dolamroth](https://github.com/dolamroth) in
+[issue #4](https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update/issues/4)
+looks up translations when the game calls selected functions. This removes the
+original string-slot byte budget for those lookups. Some game buffers and
+interface elements still have size limits. The fixed DLL also corrects the
+`training2` crash when the baseball hits Komari or Kud during practice.
+
+1. In the Windows GUI, open **Tools → LBEE RTWorkQ.dll** and select your copy
+   of the fixed community DLL.
+2. Use **Export dictionary** to keep its translations, or **Export a
+   source-text template** to start from the source text. The issue #4 sample has
+   1,046 entries in 11 groups, including four in `training2`.
+3. Edit the values in the UTF-8 JSON. Preserve the group names, source keys,
+   and any game control codes or format placeholders in the text.
+4. Select the edited JSON and choose **Create a new RTWorkQ.dll**. Pick a
+   folder that has no existing `RTWorkQ.dll`. Use the community hook's
+   installation procedure for your game build.
+
+The tool updates resource `RT_RCDATA / 101 / 1033` in the output copy using the
+Windows resource APIs. It reads the DLL as data, so you can work with the
+dictionary without starting the game. Obtain the DLL and its installation
+instructions from the community patch author. Test it by itself first, since
+both it and the WinMM hook cover some of the same strings.

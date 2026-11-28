@@ -10,6 +10,10 @@ export function BGMOVIEExtract(arg1, arg2) {
   return window['go']['main']['App']['BGMOVIEExtract'](arg1, arg2);
 }
 
+export function BuildLBEERTWorkQ(arg1, arg2, arg3) {
+  return window['go']['main']['App']['BuildLBEERTWorkQ'](arg1, arg2, arg3);
+}
+
 export function DialogueDetectFormat(arg1) {
   return window['go']['main']['App']['DialogueDetectFormat'](arg1);
 }
@@ -28,6 +32,10 @@ export function DialogueImportBatch(arg1, arg2, arg3, arg4) {
 
 export function DialogueImportFile(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['DialogueImportFile'](arg1, arg2, arg3, arg4);
+}
+
+export function ExportLBEERTWorkQ(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ExportLBEERTWorkQ'](arg1, arg2, arg3);
 }
 
 export function FontEdit(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12, arg13, arg14, arg15, arg16) {

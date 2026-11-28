@@ -37,6 +37,8 @@
     SupportsLucaMenuDLL,
     ScanLucaMenuKit,
     LucaMenuGenerate,
+    ExportLBEERTWorkQ,
+    BuildLBEERTWorkQ,
     SelectScriptTxtFile,
     SelectTsvFile,
     SelectSaveTsvFile,
@@ -171,6 +173,8 @@
   let lucaBuildDll = true;
   let lucaProxyChoice = 'version';
   let lucaCustomPatch = '';
+  let lbeeRTWorkQDll = '';
+  let lbeeRTWorkQJson = '';
   let lucaFillMode = 'fr-safe';
   let lucaSearch = '';
   let lucaEntries = [];
@@ -222,6 +226,7 @@
     { id: 'font_edit', label: 'Edit Glyphs', labelFr: 'Modifier les glyphes' },
     { id: 'viet_font_patch', label: 'AIR / SG Patch' },
     { id: 'luca_menu_dll', label: 'Luca Menu DLL' },
+    { id: 'lbee_rtworkq', label: 'LBEE RTWorkQ.dll' },
     { id: 'image_export', label: 'Image Export', labelFr: 'Exporter les images' },
     { id: 'image_import', label: 'Image Import', labelFr: 'Importer les images' },
     { id: 'dlg_extract', label: 'Extract Dialogues', labelFr: 'Extraire les dialogues' },
@@ -264,7 +269,7 @@
       id: 'tools', icon: 'tools', label: 'Tools', labelFr: 'Outils',
       description: 'Specialised workflows and information about this fork.',
       descriptionFr: 'Retrouver les workflows spécialisés et les informations sur ce fork.',
-      operations: ['luca_menu_dll', 'about']
+      operations: ['luca_menu_dll', 'lbee_rtworkq', 'about']
     }
   ];
 
@@ -276,7 +281,7 @@
 
   function categoryOperations(category) {
     return category.operations
-      .filter(id => id !== 'luca_menu_dll' || lucaMenuDllAvailable)
+      .filter(id => lucaMenuDllAvailable || (id !== 'luca_menu_dll' && id !== 'lbee_rtworkq'))
       .map(operationById)
       .filter(Boolean);
   }
@@ -412,7 +417,7 @@
     lucaMenuDllAvailable = await SupportsLucaMenuDLL();
     lsPath = await GetLuckSystemPath();
     if (lsPath) {
-      addLine('LuckSystem 2.3.2 - Yoremi fork v3.32');
+      addLine('LuckSystem 2.3.2 - Yoremi fork v3.33');
       addLine('Executable: ' + lsPath);
       // Scan data/ folder for game presets
       gamePresets = (await ScanGameData()) || [];
@@ -799,6 +804,32 @@
     }
   }
 
+  async function browseLBEERTWorkQDll() {
+    const file = await SelectFile(t('Choisir la DLL communautaire corrigée', 'Select the fixed community DLL'), '*.dll', 'DLL');
+    if (file) lbeeRTWorkQDll = file;
+  }
+
+  async function browseLBEERTWorkQJson() {
+    const file = await SelectFile(t('Choisir le dictionnaire traduit', 'Select the translated dictionary'), '*.json', 'JSON');
+    if (file) lbeeRTWorkQJson = file;
+  }
+
+  async function exportLBEERTWorkQ(sourceTemplate) {
+    const output = await SelectSaveFile(t('Enregistrer le dictionnaire', 'Save dictionary'), sourceTemplate ? 'RTWorkQ-source.json' : 'RTWorkQ.json', '*.json', 'JSON');
+    if (output) run(async () => {
+      const count = await ExportLBEERTWorkQ(lbeeRTWorkQDll, output, sourceTemplate);
+      addLine(`[OK] ${count} ${t('entrées exportées', 'entries exported')} · ${output}`);
+    });
+  }
+
+  async function buildLBEERTWorkQ() {
+    const dir = await SelectDirectory(t('Choisir un dossier pour la nouvelle DLL', 'Select a folder for the new DLL'));
+    if (dir) run(async () => {
+      const count = await BuildLBEERTWorkQ(lbeeRTWorkQDll, lbeeRTWorkQJson, dir);
+      addLine(`[OK] RTWorkQ.dll · ${count} ${t('entrées', 'entries')} · ${dir}`);
+    });
+  }
+
   function startLucaGenerate() {
     const entries = lucaSelectedEntries().map(e => ({
       rawOffset: e.rawOffset,
@@ -968,7 +999,7 @@
           <h2>{categoryLabel(activeCategory, uiLanguage)}</h2>
           <p>{categoryDescription(activeCategory, uiLanguage)}</p>
         </div>
-        <span class="version-badge">Yoremi fork · v3.32</span>
+        <span class="version-badge">Yoremi fork · v3.33</span>
       </div>
 
       <div class="operation-tabs" role="tablist" aria-label={t('Opérations disponibles', 'Available operations', uiLanguage)}>
@@ -1472,6 +1503,31 @@
           </div>
         {/if}
 
+      {:else if selectedOp === 'lbee_rtworkq'}
+        <div class="form-title">LBEE RTWorkQ.dll</div>
+        <div class="form-group">
+          <label for="lbee-rtworkq-dll">{t('DLL communautaire corrigée', 'Fixed community DLL', uiLanguage)}</label>
+          <div class="form-row">
+            <input id="lbee-rtworkq-dll" type="text" value={lbeeRTWorkQDll} placeholder="RTWorkQ.dll" readonly />
+            <button class="btn" on:click={browseLBEERTWorkQDll} disabled={running}>{t('Choisir', 'Select', uiLanguage)}</button>
+          </div>
+          <div class="form-row">
+            <button class="btn" on:click={() => exportLBEERTWorkQ(false)} disabled={running || !lbeeRTWorkQDll}>{t('Exporter le dictionnaire', 'Export dictionary', uiLanguage)}</button>
+            <button class="btn" on:click={() => exportLBEERTWorkQ(true)} disabled={running || !lbeeRTWorkQDll}>{t('Exporter un modèle avec le texte source', 'Export a source-text template', uiLanguage)}</button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="lbee-rtworkq-json">{t('Dictionnaire traduit', 'Translated dictionary', uiLanguage)}</label>
+          <div class="form-row">
+            <input id="lbee-rtworkq-json" type="text" value={lbeeRTWorkQJson} placeholder="RTWorkQ.json" readonly />
+            <button class="btn" on:click={browseLBEERTWorkQJson} disabled={running}>{t('Choisir', 'Select', uiLanguage)}</button>
+          </div>
+          <div class="form-hint">{t('Modifiez les valeurs du JSON en conservant les noms des groupes et les clés source.', 'Edit the JSON values and preserve the group names and source keys.', uiLanguage)}</div>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" on:click={buildLBEERTWorkQ} disabled={running || !lbeeRTWorkQDll || !lbeeRTWorkQJson}>{t('Créer une nouvelle RTWorkQ.dll', 'Create a new RTWorkQ.dll', uiLanguage)}</button>
+        </div>
+
       <!-- IMAGE EXPORT -->
       {:else if selectedOp === 'image_export'}
         <div class="form-title">Image Export (CZ → PNG)</div>
@@ -1582,7 +1638,7 @@
         <div class="form-title">{t('À propos', 'About', uiLanguage)}</div>
         <div class="about-panel">
           <div class="about-logo">LuckSystem</div>
-          <div class="about-subtitle">Fork · Yoremi-v3.32</div>
+          <div class="about-subtitle">Fork · Yoremi-v3.33</div>
           <div class="about-desc">
             {t("Interface graphique pour LuckSystem, l'outil de traduction de visual novels Visual Art's / Key.", "Graphical interface for LuckSystem, the Visual Art's / Key visual novel translation tool.", uiLanguage)}<br>
             {t('Inclut des correctifs CZ (CZ1, CZ4), script et PAK, ainsi que la gestion des processus.', 'Includes CZ (CZ1, CZ4), script, and PAK fixes, plus process management.', uiLanguage)}
@@ -1597,7 +1653,7 @@
               <span class="about-link-url">https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update</span>
             </div>
           </div>
-          <div class="about-version">v3.32 GUI · Wails + Svelte</div>
+          <div class="about-version">v3.33 GUI · Wails + Svelte</div>
         </div>
       {/if}
       </section>
