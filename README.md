@@ -89,7 +89,7 @@ and Win32 memory APIs. Wine support is deferred until there is a user request.
 
 48. **LBEE WinMM proxy** forwards the audio imports required by Steam and checks the original text before replacing it.
 
-The scripts supplied with the French mini-game translation pack can be recompiled against David’s French `SCRIPT.PAK` using the `LB_EN` preset. The separate baseball test uses the Windows x86 custom `PATCHES` workflow.
+The scripts supplied with the French mini-game translation pack can be recompiled against French `SCRIPT.PAK` using the `LB_EN` preset. The separate baseball test uses the Windows x86 custom `PATCHES` workflow.
 
 ### Version 3.31
 
