@@ -15,7 +15,7 @@ Windows x86 kit manually.
 
 ## GUI workflow (v3.30+)
 
-Select **Little Busters! English Edition** in `DLL HOOK -> Luca Menu DLL`, then
+Select **LB/LBEE** in `DLL HOOK -> Luca Menu DLL`, then
 select the exact `LITBUS_WIN32.exe` used to build the inventory. The GUI handles
 UTF-8 and UTF-16LE budgets separately, computes RVAs from the PE section table,
 selects the x86 compiler toolchain, and outputs `winmm.dll` automatically.
@@ -28,7 +28,8 @@ To use another table, select a Python file in **Custom PATCHES file**. It must
 define a `PATCHES` variable in one of the formats accepted by
 `mixed_patches.py`. The GUI copies it to the output kit as
 `custom_patches.py` and uses it instead of the bundled Russian preset. Merely
-placing a custom file in the output folder does not select it.
+placing a custom file in the output folder does not select it. For the bundled
+French table, choose `LBEE/FR/french_preset.py` as the custom PATCHES file.
 
 ## Generate the complete Russian preset
 
@@ -67,7 +68,7 @@ With Visual Studio Build Tools, use an x86 developer environment:
 
 ```bat
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x86 -host_arch=x64
-cl /nologo /O2 /W3 /LD /D_CRT_SECURE_NO_WARNINGS /DLUCKPROXY_WINMM /I "<patch directory>" /Fe:"<patch directory>\winmm.dll" "<LuckSystem repo>\proxy dll\version.c" /link /DEF:"<LuckSystem repo>\proxy dll\winmm.def" /SUBSYSTEM:WINDOWS /NOLOGO
+cl /nologo /O2 /W3 /LD /D_CRT_SECURE_NO_WARNINGS /DLUCKPROXY_WINMM /I "<patch directory>" /Fe:"<patch directory>\winmm.dll" "<LuckSystem repo>\proxy dll\src\version.c" /link /DEF:"<LuckSystem repo>\proxy dll\src\winmm.def" /SUBSYSTEM:WINDOWS /NOLOGO
 ```
 
 Copy the generated `winmm.dll` next to `LITBUS_WIN32.exe`. For diagnostics,

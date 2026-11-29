@@ -268,7 +268,7 @@ def resolve_japanese_targets(arabic_module) -> dict[str, str]:
 
 def common_catalog(exes: dict[str, Path]):
     modules = {
-        game: load_module(f"slot_base_{game}", ROOT / game / "patches.py")
+        game: load_module(f"slot_base_{game}", ROOT / game / "FR" / "patches.py")
         for game in DEFAULT_EXES
     }
     source_sets = {

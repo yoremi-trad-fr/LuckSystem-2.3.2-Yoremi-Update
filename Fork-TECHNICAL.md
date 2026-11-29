@@ -149,7 +149,7 @@ n'est annoncé en 3.27.
 
 - `SourcesGUI-wails/luca_menu_dll.go` — inventaire des profils, chargement du
   catalogue, validation des offsets/budgets, génération de `patches.py`,
-  `patches.h`, `patches.csv` et compilation de `version.dll`.
+  `patches.h`, `patches.csv` et compilation du proxy adapté au profil.
 - `SourcesGUI-wails/luca_menu_dll_test.go` — tests du catalogue et des profils
   EN/JP/CN des quatre jeux, plus test d'intégration AIR optionnel.
 
@@ -167,7 +167,9 @@ besoin d'être exposé dans `PATH`.
   `Loopers/Slots-CN` — tables d'offsets par slot source.
 - `tools/build_slot_profiles.py` — régénération mécanique du catalogue et des
   tables JP/CN à partir des quatre EXE installés.
-- `version.c`, `version.def`, `Makefile` — cœur partagé du proxy.
+- `src/` et `Makefile` — code C, exports et compilation des DLL.
+- `<jeu>/FR/` — tables françaises. LUNARiA Steam utilise un profil x64
+  `winmm.dll`, avec offsets PE et validation des chaînes UTF-8 dans `.rdata`.
 
 Le dossier `proxy dll` doit être distribué à côté de `LuckSystemGUI.exe` et de
 `lucksystem.exe`, comme `data`. Le backend accepte encore

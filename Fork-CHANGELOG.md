@@ -1,3 +1,16 @@
+# V3.34 — LUNARiA Steam menu proxy
+
+- Added LUNARiA Steam build 25983470 to the Windows Luca Menu DLL tool. Its
+  French preset replaces 102 UTF-8 menu strings in the English slot.
+- Generate the PE32+ x64 `winmm.dll` for LUNARiA from the GUI or
+  `proxy dll/LUNARiA/FR/patches.py`. The standalone generator validates each
+  offset, byte budget, and original string before emitting the C patch table.
+- Moved shared proxy sources to `proxy dll/src/` and French tables to per-game
+  `FR/` folders. Updated the GUI, Makefile, and slot inventory generator.
+- Fixed the **LB/LBEE** label and restored the Russian menu preview table.
+  The supplied French LBEE table is available as a custom PATCHES preset
+  in `LBEE/FR/french_preset.py`.
+
 # V3.33 — LBEE RTWorkQ dictionary editor
 
 28/11/2026

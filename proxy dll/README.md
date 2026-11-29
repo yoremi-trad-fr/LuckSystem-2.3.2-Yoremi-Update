@@ -4,7 +4,7 @@ A system-DLL proxy for Steam releases of **Visual Art's / Key** games running
 on the Luck Engine. It patches hardcoded strings in RAM at runtime, with **zero
 modifications to the on-disk exe** — SteamStub DRM and file integrity remain
 intact. Most supported games use `version.dll`; 32-bit Little Busters! English
-Edition uses `winmm.dll`.
+Edition and 64-bit LUNARiA Steam use `winmm.dll`.
 
 Tested on: **Kanon** (Steam), **AIR** (Steam), **Harmonia Full HD Edition**
 (Steam), **LOOPERS** (Steam), **Little Busters! English Edition**. The default
@@ -37,24 +37,17 @@ than `version.dll`, and mixes UTF-8 with UTF-16LE strings. See
 
 ## Repository layout
 
-```
-menu_catalog.json ← shared EN/FR/Arabic/JP/CN menu concept catalog
-patches.py      ← single source of truth: edit this to add/change strings
-patches.h       ← auto-generated (do not edit)
-patches.csv     ← auto-generated review table
-version.c       ← DLL core (proxy + patch engine), shared across all games
-version.def     ← version.dll export forwarding table
-winmm.def       ← LBEE winmm.dll export forwarding table
-Makefile        ← build recipe
-LBEE/           ← mixed UTF-8/UTF-16LE generator and LBEE instructions
-tools/build_slot_profiles.py ← rebuilds JP/CN inventories from installed EXEs
-```
-
-One subfolder per game (`Kanon/`, `AIR/`, `HarmoniaHD/`, `Loopers/`) contains
-the English base table plus generated `Slots-JP/` and `Slots-CN/` inventories.
-Kanon also keeps the tested Arabic-B profiles and their ASCII fallbacks. The
-`version.c`, the `.def` files, and `Makefile` at the root are shared. LBEE's
-manual mixed-encoding workflow is kept in its own folder.
+| Path | Contents |
+|---|---|
+| `src/` | Shared C proxy, Windows export definitions, WinMM forwarding |
+| `Makefile` | Build recipe for each proxy and architecture |
+| `menu_catalog.json` | Shared EN/FR/Arabic/JP/CN menu catalog |
+| `<game>/FR/` | French patch tables and any published review files |
+| `<game>/Slots-JP/`, `<game>/Slots-CN/` | Japanese and Chinese source inventories for the four original games |
+| `Kanon/Arabic-B*/` | Kanon Arabic presets |
+| `LBEE/` | Mixed-encoding generator, Russian presets, and instructions |
+| `tools/build_slot_profiles.py` | Regenerates inventories from the installed games |
+| `patches.py` | Template for a new game |
 
 ---
 
@@ -65,7 +58,7 @@ manual mixed-encoding workflow is kept in its own folder.
 Keep this complete `proxy dll` folder next to `LuckSystemGUI.exe` and
 `lucksystem.exe`, then open `DLL HOOK -> Luca Menu DLL`.
 
-1. Select AIR, Kanon, Harmonia HD, LOOPERS, or Little Busters! English Edition.
+1. Select AIR, Kanon, Harmonia HD, LOOPERS, LB/LBEE, or LUNARiA Steam.
 2. Select the real game EXE so source offsets and slot budgets can be checked.
 3. Select the source slot to replace: English, Japanese, or Chinese.
 4. Select the language to inject: FR, FR (safe), ENG, ENG (safe), Arabic,
@@ -73,13 +66,37 @@ Keep this complete `proxy dll` folder next to `LuckSystemGUI.exe` and
 5. Review/edit the selected rows and generate the kit.
 
 The GUI writes reviewable Python/CSV/header files and compiles x64 `version.dll`
-for the four original profiles or x86 `winmm.dll` for LBEE.
+for the four original profiles, x86 `winmm.dll` for LBEE, or x64
+`winmm.dll` for LUNARiA Steam.
 It prefers MinGW GCC and otherwise discovers Visual Studio Build Tools through
 `vswhere`, including installations where `cl.exe` is not in `PATH`.
 
 The safe presets are based on the shared 86-concept catalog. They keep common
 four-game strings only and reject target text that exceeds the selected source
 slot's byte budget.
+
+### LUNARiA Steam
+
+The French preset covers the options and the quit prompt in Steam build
+`25983470`. In the GUI, choose **LUNARiA Steam**, **English** source slot,
+and **FR**. The GUI defaults to x64 `winmm.dll`.
+
+To generate manually from the `proxy dll` folder:
+
+```powershell
+py -3 .\LUNARiA\FR\patches.py --exe "C:\path\to\LUNARiA.exe" --output-dir .\LUNARiA\FR
+make PATCH_DIR=LUNARiA/FR PROXY=winmm ARCH=x64
+```
+
+With Visual Studio Build Tools, open an x64 developer command prompt in the
+same folder after running `patches.py`:
+
+```bat
+cl /nologo /O2 /W3 /LD /MT /utf-8 /DLUCKPROXY_WINMM /I LUNARiA\FR /Fe:LUNARiA\FR\winmm.dll src\version.c /link /DEF:src\winmm.def /SUBSYSTEM:WINDOWS /NOLOGO
+```
+
+Copy `winmm.dll` next to `LUNARiA.exe` and choose the English language slot
+(shown as **FR** with the DLL installed).
 
 ### Regenerating JP/CN profiles
 
@@ -145,22 +162,22 @@ an error.
 ```bash
 # From the game subfolder (where patches.py and the exe live):
 python3 patches.py        # validates offsets, writes patches.h + patches.csv
-make -C .. PATCH_DIR=Kanon # compiles Kanon/version.dll  (requires mingw-w64)
+make -C ../.. PATCH_DIR=Kanon/FR # compiles Kanon/FR/version.dll  (requires mingw-w64)
 ```
 
 Or from the root:
 ```bash
-cd Kanon && python3 patches.py && cd .. && make PATCH_DIR=Kanon
+cd Kanon/FR && python3 patches.py && cd ../.. && make PATCH_DIR=Kanon/FR
 ```
 
 For another game folder, replace `Kanon` with the folder name, for example:
 
 ```bash
-cd HarmoniaHD && python3 patches.py && cd .. && make PATCH_DIR=HarmoniaHD
+cd HarmoniaHD/FR && python3 patches.py && cd ../.. && make PATCH_DIR=HarmoniaHD/FR
 ```
 
 ```bash
-cd Loopers && python3 patches.py && cd .. && make PATCH_DIR=Loopers
+cd Loopers/FR && python3 patches.py && cd ../.. && make PATCH_DIR=Loopers/FR
 ```
 
 If MinGW `make` is not available but Visual Studio Build Tools are installed,
@@ -168,7 +185,7 @@ the DLL can also be built from the kit root with:
 
 ```bat
 call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64
-cl /nologo /O2 /W3 /LD /I Loopers /Fe:Loopers\version.dll version.c /link /DEF:version.def /SUBSYSTEM:WINDOWS /NOLOGO
+cl /nologo /O2 /W3 /LD /I Loopers\FR /Fe:Loopers\FR\version.dll src\version.c /link /DEF:src\version.def /SUBSYSTEM:WINDOWS /NOLOGO
 ```
 
 #### 5. Install

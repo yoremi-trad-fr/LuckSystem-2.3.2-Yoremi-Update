@@ -153,8 +153,14 @@ func (a *App) ScanLucaMenuKit() LucaMenuInventory {
 		if err != nil || d.IsDir() || strings.ToLower(d.Name()) != "patches.py" {
 			return nil
 		}
-		if samePath(filepath.Dir(path), kitDir) {
+		folder := filepath.Dir(path)
+		if samePath(folder, kitDir) {
 			return nil
+		}
+		if samePath(filepath.Dir(folder), kitDir) {
+			if _, err := os.Stat(filepath.Join(folder, "FR", "patches.py")); err == nil {
+				return nil
+			}
 		}
 		profile, err := parseLucaPatchScript(kitDir, path)
 		if err != nil {
@@ -280,6 +286,9 @@ func (a *App) LucaMenuGenerate(req LucaMenuGenerateRequest) string {
 	architecture := "x64"
 	if proxyDLL == "winmm" {
 		architecture = "x86"
+		if profile.ProxyDLL == "winmm" {
+			architecture = profile.Architecture
+		}
 	}
 	if fullRussianPreset {
 		proxyDLL = "winmm"
@@ -324,7 +333,11 @@ func (a *App) LucaMenuGenerate(req LucaMenuGenerateRequest) string {
 		proxySources = append(proxySources, "winmm_steam_audio.inc")
 	}
 	for _, name := range proxySources {
-		if err := copyFile(filepath.Join(inv.KitDir, name), filepath.Join(req.OutputDir, name)); err != nil {
+		source := filepath.Join(inv.KitDir, name)
+		if name != "Makefile" {
+			source = lucaProxySource(inv.KitDir, name)
+		}
+		if err := copyFile(source, filepath.Join(req.OutputDir, name)); err != nil {
 			a.logError(fmt.Sprintf("Luca DLL: cannot copy %s from proxy dll folder: %v", name, err))
 			return "ERROR"
 		}
@@ -429,9 +442,11 @@ func parseLucaPatchScript(kitDir, patchPath string) (LucaMenuProfile, error) {
 	text := string(data)
 	rel, _ := filepath.Rel(kitDir, filepath.Dir(patchPath))
 	rel = filepath.ToSlash(rel)
+	// French base tables keep the same GUI profile ID as the former flat layout.
+	profileID := strings.TrimSuffix(rel, "/FR")
 
 	profile := LucaMenuProfile{
-		ID:           rel,
+		ID:           profileID,
 		Folder:       filepath.Dir(patchPath),
 		PatchFile:    patchPath,
 		GameExe:      extractPyAssignmentString(text, "GAME_EXE"),
@@ -443,7 +458,13 @@ func parseLucaPatchScript(kitDir, patchPath string) (LucaMenuProfile, error) {
 	profile.PatchGameName = extractPyAssignmentString(text, "PATCH_GAME_NAME")
 	profile.PatchVersion = extractPyAssignmentString(text, "PATCH_VERSION")
 	if profile.GameExe == "" || profile.RvaDelta == "" || profile.PatchGameName == "" || profile.PatchVersion == "" {
-		parentPatch := filepath.Join(filepath.Dir(filepath.Dir(patchPath)), "patches.py")
+		parent := filepath.Dir(filepath.Dir(patchPath))
+		parentPatch := filepath.Join(parent, "FR", "patches.py")
+		if samePath(parentPatch, patchPath) {
+			parentPatch = filepath.Join(parent, "patches.py")
+		} else if _, err := os.Stat(parentPatch); os.IsNotExist(err) {
+			parentPatch = filepath.Join(parent, "patches.py")
+		}
 		if parentData, err := os.ReadFile(parentPatch); err == nil && !samePath(parentPatch, patchPath) {
 			parentText := string(parentData)
 			if profile.GameExe == "" {
@@ -686,6 +707,9 @@ func annotateLucaInventory(inv *LucaMenuInventory, catalog map[string]lucaMenuCa
 				e.SuggestedCn = catalogRow.Cn
 				e.CommonCount = 4
 				e.CommonGames = []string{"AIR", "HarmoniaHD", "Kanon", "Loopers"}
+			}
+			if p.ID == "LUNARiA" {
+				e.SuggestedFr = e.Target
 			}
 			if e.SuggestedEn == "" && e.Slot == "en" {
 				e.SuggestedEn = e.Source
@@ -978,7 +1002,10 @@ func (a *App) buildLucaDLL(outputDir, proxyDLL, architecture string) error {
 		args := []string{
 			"-O2", "-Wall", "-Wextra", "-Wno-unused-parameter",
 			"-I.", "-shared", "-s", "-static-libgcc",
-			"-Wl,--subsystem,windows,--enable-stdcall-fixup",
+			"-Wl,--subsystem,windows",
+		}
+		if architecture == "x86" {
+			args = append(args, "-Wl,--enable-stdcall-fixup")
 		}
 		if proxyDLL == "winmm" {
 			args = append(args, "-DLUCKPROXY_WINMM")
@@ -994,7 +1021,7 @@ func (a *App) buildLucaDLL(outputDir, proxyDLL, architecture string) error {
 		devArchitecture = "x86"
 	}
 	msvcArgs := []string{
-		"/nologo", "/O2", "/W3", "/LD", "/D_CRT_SECURE_NO_WARNINGS", "/I", ".",
+		"/nologo", "/O2", "/W3", "/LD", "/MT", "/utf-8", "/D_CRT_SECURE_NO_WARNINGS", "/I", ".",
 	}
 	if proxyDLL == "winmm" {
 		msvcArgs = append(msvcArgs, "/DLUCKPROXY_WINMM")
@@ -1651,6 +1678,14 @@ func copyFile(src, dst string) error {
 	return out.Close()
 }
 
+func lucaProxySource(kitDir, name string) string {
+	source := filepath.Join(kitDir, "src", name)
+	if _, err := os.Stat(source); os.IsNotExist(err) {
+		return filepath.Join(kitDir, name)
+	}
+	return source
+}
+
 func samePath(a, b string) bool {
 	aa, _ := filepath.Abs(a)
 	bb, _ := filepath.Abs(b)
@@ -1664,6 +1699,7 @@ func lucaProfileSortKey(id string) string {
 		"HarmoniaHD": "2",
 		"Loopers":    "3",
 		"LBEE":       "4",
+		"LUNARiA":    "5",
 	}
 	root := strings.Split(id, "/")[0]
 	if prefix, ok := order[root]; ok {

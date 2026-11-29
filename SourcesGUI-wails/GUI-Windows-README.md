@@ -1,4 +1,4 @@
-# LuckSystem GUI (Windows) — Yoremi fork v3.33
+# LuckSystem GUI (Windows) — Yoremi fork v3.34
 
 Graphical interface for [LuckSystem](https://github.com/wetor/LuckSystem), the Visual Art's/Key visual novel translation toolkit.
 
@@ -33,14 +33,17 @@ Windows/
 ├── data/
 └── proxy dll/
     ├── menu_catalog.json
-    ├── version.c
-    ├── version.def
-    ├── winmm.def
+    ├── src/
+    │   ├── version.c
+    │   ├── version.def
+    │   ├── winmm.def
+    │   └── winmm_steam_audio.inc
     ├── AIR/
     ├── HarmoniaHD/
     ├── Kanon/
     ├── LBEE/
-    └── Loopers/
+    ├── Loopers/FR/
+    └── LUNARiA/FR/
 ```
 
 The GUI auto-detects `lucksystem.exe` in the same directory, current working directory, or system PATH. You can also manually locate it by clicking the path indicator in the title bar.
@@ -64,7 +67,7 @@ and **English**. The selection is stored locally and restored on the next run.
 | **Image Import** | Convert PNG back to CZ format (single or batch) |
 | **Dialogue Extract** | Extract translatable dialogue from decompiled scripts to TSV (single file or batch) |
 | **Dialogue Import** | Reimport translated dialogue from TSV back into scripts (single file or batch) |
-| **Luca Menu DLL** | Generate a Windows `version.dll` or LBEE `winmm.dll` hook for translated hardcoded Luca menu strings |
+| **Luca Menu DLL** | Generate a Windows `version.dll` or `winmm.dll` hook for translated hardcoded Luca menu strings |
 | **LBEE RTWorkQ.dll** | In **Tools**, export a community hook's JSON dictionary and create a translated copy of the DLL. [Workflow](../proxy%20dll/LBEE/README.md#community-rtworkq-hook) |
 
 ### Font size alias and CZ2 round-trip
@@ -94,9 +97,10 @@ proxy sources, and the selected proxy DLL when compilation succeeds. Python 3 is
 for patch validation. The GUI automatically uses MinGW GCC or discovers Visual
 Studio Build Tools through `vswhere`; `cl.exe` does not need to be in `PATH`.
 
-AIR, Kanon, Harmonia HD, and LOOPERS generate x64 `version.dll`. Little Busters!
-English Edition generates x86 `winmm.dll`, handles mixed UTF-8/UTF-16LE slots,
-and must not be installed together with a generated `version.dll`.
+AIR, Kanon, Harmonia HD, and LOOPERS generate x64 `version.dll` by default.
+**LB/LBEE** uses x86 `winmm.dll` with mixed UTF-8 and UTF-16LE strings.
+**LUNARiA Steam** uses x64 `winmm.dll`. Select **English** and **FR** for
+the bundled French menu strings on Steam build `25983470`.
 
 For LBEE, **Russian (LBEE)** uses the bundled complete preset. To use an
 external table instead, select a Python `.py` file under **Custom PATCHES

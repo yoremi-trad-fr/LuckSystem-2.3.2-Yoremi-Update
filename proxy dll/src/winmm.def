@@ -1,0 +1,20 @@
+LIBRARY winmm
+EXPORTS
+    timeBeginPeriod = LKPRX_timeBeginPeriod
+    timeEndPeriod   = LKPRX_timeEndPeriod
+    timeGetDevCaps  = LKPRX_timeGetDevCaps
+    timeGetTime     = LKPRX_timeGetTime
+    mixerClose = LKPRX_mixerClose
+    mixerGetControlDetailsA = LKPRX_mixerGetControlDetailsA
+    mixerGetDevCapsA = LKPRX_mixerGetDevCapsA
+    mixerGetID = LKPRX_mixerGetID
+    mixerGetLineControlsA = LKPRX_mixerGetLineControlsA
+    mixerGetLineInfoA = LKPRX_mixerGetLineInfoA
+    mixerOpen = LKPRX_mixerOpen
+    mixerSetControlDetails = LKPRX_mixerSetControlDetails
+    waveInClose = LKPRX_waveInClose
+    waveInMessage = LKPRX_waveInMessage
+    waveInOpen = LKPRX_waveInOpen
+    waveOutClose = LKPRX_waveOutClose
+    waveOutMessage = LKPRX_waveOutMessage
+    waveOutOpen = LKPRX_waveOutOpen

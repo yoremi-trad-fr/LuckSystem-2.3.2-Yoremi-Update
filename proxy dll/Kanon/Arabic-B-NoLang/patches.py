@@ -15,7 +15,7 @@ import importlib.util
 import re
 
 HERE = Path(__file__).resolve().parent
-BASE_PATH = HERE.parent / "patches.py"
+BASE_PATH = HERE.parent / "FR" / "patches.py"
 
 spec = importlib.util.spec_from_file_location("kanon_base_patches", BASE_PATH)
 base = importlib.util.module_from_spec(spec)

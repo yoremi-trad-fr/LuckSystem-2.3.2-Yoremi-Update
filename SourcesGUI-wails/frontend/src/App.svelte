@@ -417,7 +417,7 @@
     lucaMenuDllAvailable = await SupportsLucaMenuDLL();
     lsPath = await GetLuckSystemPath();
     if (lsPath) {
-      addLine('LuckSystem 2.3.2 - Yoremi fork v3.33');
+      addLine('LuckSystem 2.3.2 - Yoremi fork v3.34');
       addLine('Executable: ' + lsPath);
       // Scan data/ folder for game presets
       gamePresets = (await ScanGameData()) || [];
@@ -602,16 +602,25 @@
   }
 
   // --- Luca Menu DLL helpers ---
-  function lucaProfiles() {
-    return lucaInventory?.profiles || [];
+  function lucaProfiles(inventory = lucaInventory) {
+    return inventory?.profiles || [];
   }
 
-  function currentLucaProfile() {
-    return lucaProfiles().find(p => p.id === lucaGame) || null;
+  function currentLucaProfile(game = lucaGame, inventory = lucaInventory) {
+    return lucaProfiles(inventory).find(p => p.id === game) || null;
   }
 
   function lucaProxyName() {
     return lucaProxyChoice;
+  }
+
+  function lucaGameLabel(profile) {
+    return profile.id === 'LBEE' ? 'LB/LBEE' : profile.name + ' (' + profile.id + ')';
+  }
+
+  function lucaWinMMArchitecture(game, inventory) {
+    const profile = currentLucaProfile(game, inventory);
+    return profile?.proxyDll === 'winmm' ? profile.architecture : 'x86';
   }
 
   function lucaGameProfiles() {
@@ -726,6 +735,12 @@
 
   function setLucaGame(value) {
     lucaGame = value;
+    if (value === 'LUNARiA') {
+      lucaSlot = 'en';
+      lucaFillMode = 'fr';
+    } else if (value !== 'LBEE' && lucaFillMode === 'ru') {
+      lucaFillMode = 'fr';
+    }
     lucaExe = '';
     lucaBuildDll = true;
     lucaCustomPatch = '';
@@ -999,7 +1014,7 @@
           <h2>{categoryLabel(activeCategory, uiLanguage)}</h2>
           <p>{categoryDescription(activeCategory, uiLanguage)}</p>
         </div>
-        <span class="version-badge">Yoremi fork · v3.33</span>
+        <span class="version-badge">Yoremi fork · v3.34</span>
       </div>
 
       <div class="operation-tabs" role="tablist" aria-label={t('Opérations disponibles', 'Available operations', uiLanguage)}>
@@ -1373,7 +1388,7 @@
             <div class="form-row">
               <select bind:value={lucaGame} on:change={() => setLucaGame(lucaGame)}>
                 {#each lucaGameProfiles() as profile}
-                  <option value={profile.id}>{profile.name} ({profile.id})</option>
+                  <option value={profile.id}>{lucaGameLabel(profile)}</option>
                 {/each}
               </select>
               <select value={lucaSlot} on:change={(e) => setLucaSlot(e.target.value)}>
@@ -1434,12 +1449,15 @@
               </label>
               <label class:luca-proxy-selected={lucaBuildDll && lucaProxyChoice === 'winmm'} class="checkbox-label luca-proxy-option">
                 <input type="checkbox" checked={lucaBuildDll && lucaProxyChoice === 'winmm'} on:change={(e) => selectLucaProxy('winmm', e.target.checked)} />
-                <span><strong>winmm.dll</strong><small>Little Busters! · PE32/x86</small></span>
+                <span><strong>winmm.dll</strong><small>{lucaWinMMArchitecture(lucaGame, lucaInventory) === "x64" ? "PE32+ / x64" : "PE32 / x86"}</small></span>
               </label>
             </div>
             <div class="form-hint">{t("Choix exclusif : cocher une DLL décoche automatiquement l'autre. Décochez la sélection active pour générer le kit sans compiler.", 'Exclusive choice: selecting one DLL automatically clears the other. Clear the active selection to generate the kit without compiling.', uiLanguage)}</div>
             {#if lucaProxyChoice === 'winmm'}
-              <div class="form-hint form-hint-warn"><strong>{t('LBEE sélectionné :', 'LBEE selected:', uiLanguage)}</strong> {t('la GUI compilera', 'the GUI will compile', uiLanguage)} <code>winmm.dll</code> {t('en 32 bits. Installez uniquement cette DLL à côté de', 'as 32-bit. Install only this DLL next to', uiLanguage)} <code>LITBUS_WIN32.exe</code> ; {t("n'utilisez pas", 'do not use', uiLanguage)} <code>version.dll</code>.</div>
+              <div class="form-hint form-hint-warn">
+                <code>winmm.dll</code> ({lucaWinMMArchitecture(lucaGame, lucaInventory)}) · {t('À placer à côté de', 'Place next to', uiLanguage)}
+                <code>{currentLucaProfile(lucaGame, lucaInventory)?.gameExe || 'LITBUS_WIN32.exe'}</code>.
+              </div>
             {/if}
           </div>
 
@@ -1452,7 +1470,9 @@
                 <option value="en">ENG</option>
                 <option value="en-safe">{t('ENG (sûr)', 'ENG (safe)', uiLanguage)}</option>
                 <option value="ar">{t('Arabe', 'Arabic', uiLanguage)}</option>
-                <option value="ru">{t('Russe (LBEE)', 'Russian (LBEE)', uiLanguage)}</option>
+                {#if (lucaGame || '').split('/')[0] === 'LBEE'}
+                  <option value="ru">{t('Russe (LBEE)', 'Russian (LBEE)', uiLanguage)}</option>
+                {/if}
                 <option value="jp">{t('Japonais', 'Japanese', uiLanguage)}</option>
                 <option value="cn">{t('Chinois', 'Chinese', uiLanguage)}</option>
               </select>
@@ -1638,7 +1658,7 @@
         <div class="form-title">{t('À propos', 'About', uiLanguage)}</div>
         <div class="about-panel">
           <div class="about-logo">LuckSystem</div>
-          <div class="about-subtitle">Fork · Yoremi-v3.33</div>
+          <div class="about-subtitle">Fork · Yoremi-v3.34</div>
           <div class="about-desc">
             {t("Interface graphique pour LuckSystem, l'outil de traduction de visual novels Visual Art's / Key.", "Graphical interface for LuckSystem, the Visual Art's / Key visual novel translation tool.", uiLanguage)}<br>
             {t('Inclut des correctifs CZ (CZ1, CZ4), script et PAK, ainsi que la gestion des processus.', 'Includes CZ (CZ1, CZ4), script, and PAK fixes, plus process management.', uiLanguage)}
@@ -1653,7 +1673,7 @@
               <span class="about-link-url">https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update</span>
             </div>
           </div>
-          <div class="about-version">v3.33 GUI · Wails + Svelte</div>
+          <div class="about-version">v3.34 GUI · Wails + Svelte</div>
         </div>
       {/if}
       </section>

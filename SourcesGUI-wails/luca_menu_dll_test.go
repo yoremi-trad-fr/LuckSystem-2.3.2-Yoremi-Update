@@ -41,7 +41,7 @@ func testLucaKitDir(t *testing.T) string {
 
 func TestParseCoreLucaPatchScripts(t *testing.T) {
 	kit := testLucaKitDir(t)
-	profile, err := parseLucaPatchScript(kit, filepath.Join(kit, "AIR", "patches.py"))
+	profile, err := parseLucaPatchScript(kit, filepath.Join(kit, "AIR", "FR", "patches.py"))
 	if err != nil {
 		t.Fatalf("parse AIR patches: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestParseLBEEMixedEncodingProfile(t *testing.T) {
 	if profile.Entries[0].RawOffset != "0x39457C" || profile.Entries[0].SuggestedRu != "Наз" {
 		t.Fatalf("LBEE corrected Close preset = %#v", profile.Entries[0])
 	}
-	definition, err := os.ReadFile(filepath.Join(kit, "winmm.def"))
+	definition, err := os.ReadFile(lucaProxySource(kit, "winmm.def"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -154,11 +154,40 @@ func TestNormalizeLBEELegacyProfileForcesWinMMX86(t *testing.T) {
 	}
 }
 
+func TestLUNARiAFrenchWinMMProfile(t *testing.T) {
+	kit := testLucaKitDir(t)
+	profile, err := parseLucaPatchScript(kit, filepath.Join(kit, "LUNARiA", "FR", "patches.py"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if profile.ID != "LUNARiA" || profile.GameExe != "LUNARiA.exe" ||
+		profile.ProxyDLL != "winmm" || profile.Architecture != "x64" || profile.RvaMode != "pe" {
+		t.Fatalf("unexpected LUNARiA profile: %s %s %s %s %s",
+			profile.ID, profile.GameExe, profile.ProxyDLL, profile.Architecture, profile.RvaMode)
+	}
+	catalog, err := loadLucaMenuCatalog(kit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inv := LucaMenuInventory{Profiles: []LucaMenuProfile{profile}}
+	annotateLucaInventory(&inv, catalog)
+	entries := inv.Profiles[0].Entries
+	if len(entries) != 102 {
+		t.Fatalf("LUNARiA entries = %d, want 102", len(entries))
+	}
+	for _, entry := range entries {
+		if entry.Slot != "en" || entry.Target != entry.SuggestedFr ||
+			entry.Source == entry.SuggestedFr || entry.TargetBytes > entry.Budget {
+			t.Errorf("invalid French preset entry: %#v", entry)
+		}
+	}
+}
+
 func TestLucaCommonFrenchPreset(t *testing.T) {
 	kit := testLucaKitDir(t)
 	inv := LucaMenuInventory{KitDir: kit}
 	for _, game := range []string{"AIR", "Kanon", "HarmoniaHD", "Loopers"} {
-		profile, err := parseLucaPatchScript(kit, filepath.Join(kit, game, "patches.py"))
+		profile, err := parseLucaPatchScript(kit, filepath.Join(kit, game, "FR", "patches.py"))
 		if err != nil {
 			t.Fatalf("parse %s patches: %v", game, err)
 		}
@@ -218,7 +247,7 @@ func TestAllGameSlotCatalogProfiles(t *testing.T) {
 		t.Run(game, func(t *testing.T) {
 			inv := LucaMenuInventory{KitDir: kit}
 			for _, relative := range []string{
-				filepath.Join(game, "patches.py"),
+				filepath.Join(game, "FR", "patches.py"),
 				filepath.Join(game, "Slots-JP", "patches.py"),
 				filepath.Join(game, "Slots-CN", "patches.py"),
 			} {
@@ -300,7 +329,7 @@ func TestAIRJapaneseFrenchDLLIntegration(t *testing.T) {
 		BuildDLL:      true,
 		Entries:       edits,
 	}
-	baseProfile, err := parseLucaPatchScript(kit, filepath.Join(kit, "AIR", "patches.py"))
+	baseProfile, err := parseLucaPatchScript(kit, filepath.Join(kit, "AIR", "FR", "patches.py"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,7 +338,7 @@ func TestAIRJapaneseFrenchDLLIntegration(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range []string{"version.c", "version.def"} {
-		if err := copyFile(filepath.Join(kit, name), filepath.Join(outputDir, name)); err != nil {
+		if err := copyFile(lucaProxySource(kit, name), filepath.Join(outputDir, name)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -396,7 +425,7 @@ func TestLBEEMixedWinMMDLLIntegration(t *testing.T) {
 
 	outputDir := t.TempDir()
 	for _, rel := range []string{"version.c", "winmm.def", "winmm_steam_audio.inc", filepath.Join("LBEE", "mixed_patches.py")} {
-		if err := copyFile(filepath.Join(kit, rel), filepath.Join(outputDir, filepath.Base(rel))); err != nil {
+		if err := copyFile(lucaProxySource(kit, rel), filepath.Join(outputDir, filepath.Base(rel))); err != nil {
 			t.Fatal(err)
 		}
 	}

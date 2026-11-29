@@ -1,4 +1,4 @@
-# LuckSystem 2.3.2 — Yoremi Fork (v3.33)
+# LuckSystem 2.3.2 — Yoremi Fork (v3.34)
 
 Fork de [LuckSystem](https://github.com/wetor/LuckSystem) avec corrections de bugs, support de nouveaux formats, et interface graphique pour la traduction de visual novels Visual Art's/Key.
 
@@ -55,7 +55,7 @@ A graphical interface is available in this fork, built with Wails (Go + Svelte).
 - MUSIC/VOICE/SYSVOICE PAK audio extraction to native Ogg, with optional MP3 copies and Ogg/MP3 conversion
 - Font Extract / Edit (append, insert, redraw modes, Arabic metrics preset, manual X/Y/advance offsets, manual connector bleed)
 - Vietnamese Font Patch for AIR / Planetarian SG (slot/family selectors, TTF/OTF selection, Y-offset test folders, optional Latin redraw test mode)
-- **Windows only:** Luca Menu DLL hook generator for AIR, Kanon, Harmonia HD, LOOPERS, and Little Busters English Edition, with mixed UTF-8/UTF-16LE budget checks and automatic x64 `version.dll` or x86 `winmm.dll` compilation
+- **Windows only:** Luca Menu DLL hook generator for AIR, Kanon, Harmonia HD, LOOPERS, Little Busters! English Edition, and LUNARiA Steam, with UTF-8/UTF-16LE budget checks and automatic proxy and architecture selection
 - **LBEE Russian preset:** the GUI can preload the validated Russian menu text and build the bundled 1,034-patch `russian_preset.py` WinMM hook without manual entry
 - **LBEE custom PATCHES import:** the Luca DLL page can load a Python `.py` file that defines `PATCHES`, copy it as `custom_patches.py`, and generate the x86 `winmm.dll` directly from that table
 - **LBEE RTWorkQ dictionary editor (Windows):** export and replace the UTF-8 JSON dictionary in a user-supplied community `RTWorkQ.dll` hook. [Workflow](proxy%20dll/LBEE/README.md#community-rtworkq-hook)
@@ -83,7 +83,15 @@ They rely on Windows DLL loading and Win32 APIs.
 
 ## Patches
 
-### Version 3.33 — *(latest)*
+### Version 3.34 — *(latest)*
+
+50. **LUNARiA Steam menu proxy** — `DLL HOOK → Luca Menu DLL` generates a 64-bit
+    `winmm.dll` with 102 French menu strings for Steam build `25983470`. Select
+    the **English** slot and **FR**. [Build and installation](proxy%20dll/README.md#lunaria-steam)
+51. **Proxy kit layout** — shared C sources moved to `proxy dll/src/` and French
+    tables to each game's `FR/` folder. The Little Busters profile is listed as **LB/LBEE**.
+
+### Version 3.33
 
 49. **LBEE RTWorkQ dictionary editor** in **Tools → LBEE RTWorkQ.dll** exports
     the existing translations or a source-text template as UTF-8 JSON. Import
@@ -124,7 +132,7 @@ The scripts supplied with the French mini-game translation pack can be recompile
 
 ### Version 3.29
 
-41. **Little Busters English Edition x86 WinMM proxy** — `proxy dll/LBEE/`, `proxy dll/version.c`, `proxy dll/winmm.def`
+41. **Little Busters English Edition x86 WinMM proxy** — `proxy dll/LBEE/`, `proxy dll/src/version.c`, `proxy dll/src/winmm.def`
     - Adds a 32-bit `winmm.dll` proxy because `LITBUS_WIN32.exe` does not import `version.dll`.
     - Supports mixed UTF-8 and UTF-16LE replacement tables, two-byte wide-string terminators, and PE section-aware RVA conversion.
     - Forwards `timeBeginPeriod`, `timeEndPeriod`, `timeGetDevCaps`, and `timeGetTime`; `timeGetDevCaps` is required by dynamically loaded NVIDIA graphics drivers.
