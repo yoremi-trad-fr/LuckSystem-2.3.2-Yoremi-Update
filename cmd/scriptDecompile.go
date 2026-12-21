@@ -134,8 +134,7 @@ var scriptDecompileCmd = &cobra.Command{
 		// Print summary of undefined (non-text) opcodes that were skipped
 		operator.PrintUndefinedOpcodeSummary()
 
-		g.ExportScript(ScriptExportDir, ScriptNoSubDir)
-		return nil
+		return g.ExportScript(ScriptExportDir, ScriptNoSubDir)
 	},
 }
 

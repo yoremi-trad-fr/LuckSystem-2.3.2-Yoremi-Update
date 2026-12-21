@@ -1,4 +1,4 @@
-# LuckSystem GUI (Linux) — Yoremi fork v3.34
+# LuckSystem GUI (Linux) — Yoremi fork v3.35
 
 Graphical interface for [LuckSystem](https://github.com/wetor/LuckSystem), the Visual Art's/Key visual novel translation toolkit.
 

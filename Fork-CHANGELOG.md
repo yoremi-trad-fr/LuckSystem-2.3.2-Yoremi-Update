@@ -1,3 +1,17 @@
+# V3.35 — Little Busters! English Edition
+
+- LB_EN now handles the two battle tables separately from the script VM.
+  The Steam export contains 161 scripts and two editable text tables.
+  Export and import preserve all 169 archive entries. Old directories
+  without the new files still import with their original tables.
+- Added the optional French dual-language preset for the x86 WinMM proxy.
+  The mixed-string generator supports exact locations with strict size checks.
+  Existing presets retain their previous matching behaviour.
+- Les noms des objets et les titres de combat sont modifiables dans
+  SEEN8500 et SEEN8501. L'import vérifie les lignes avant d'écrire l'archive.
+  Le préréglage français facultatif couvre les deux positions du sélecteur
+  de langue pour les textes natifs ciblés. Certaines formes sont abrégées.
+
 # V3.34 — LUNARiA Steam menu proxy
 
 - Added LUNARiA Steam build 25983470 to the Windows Luca Menu DLL tool. Its

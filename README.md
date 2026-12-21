@@ -1,4 +1,4 @@
-# LuckSystem 2.3.2 — Yoremi Fork (v3.34)
+# LuckSystem 2.3.2 — Yoremi Fork (v3.35)
 
 Fork de [LuckSystem](https://github.com/wetor/LuckSystem) avec corrections de bugs, support de nouveaux formats, et interface graphique pour la traduction de visual novels Visual Art's/Key.
 
@@ -83,7 +83,24 @@ They rely on Windows DLL loading and Win32 APIs.
 
 ## Patches
 
-### Version 3.34 — *(latest)*
+### Version 3.35 — *(latest)*
+
+52. **LBEE battle tables** — The LB_EN script export now includes
+    `SEEN8500.txt` (142 items) and `SEEN8501.txt` (746 titles). Each line
+    contains the row number, Japanese text and English text separated by tabs.
+    Edit the two quoted fields independently. Keep the numbers and tabs.
+    Importing a legacy project without these files preserves the source tables.
+53. **French LBEE preset for both language settings** — Choose the custom
+    PATCHES file `proxy dll/LBEE/FR/french_dual.py` in Luca Menu DLL for the
+    Windows Steam build 2932384. See [the LBEE instructions](proxy%20dll/LBEE/README.md).
+
+En mode **LB_EN**, décompilez puis recompilez les scripts comme d'habitude.
+Pour traduire les combats dans les deux langues, modifiez les deux textes
+entre guillemets de chaque ligne des tables 8500 et 8501. Les attributs
+d'objets sont conservés dans le PAK. Le tutoriel graphique du baseball et
+les onglets de configuration restent dans PT.PAK et PARTS.PAK.
+
+### Version 3.34
 
 50. **LUNARiA Steam menu proxy** — `DLL HOOK → Luca Menu DLL` generates a 64-bit
     `winmm.dll` with 102 French menu strings for Steam build `25983470`. Select
@@ -343,7 +360,7 @@ Patch 2 : silent 18-bit truncation in `compressLZW2`
 
 15. **Little Busters EN script decompile fix** — `game/VM/vm.go`, `game/game.go`, `game/operator/generic.go` (new), `cmd/scriptDecompile.go`, `cmd/scriptImport.go`
     - `NewVM()`: nil pointer crash when no game-specific operator matched (e.g., `GameName: "Custom"`) — added nil guard + generic fallback operator
-    - `game.go:load()`: SEEN8500/SEEN8501 (baseball mini-game data tables with `firstLen=0`) caused underflow panic in `restruct.Unpack` — added `isValidScript()` pre-check + `safeLoadScript()` panic recovery
+    - `game.go:load()`: SEEN8500/SEEN8501 (battle data tables with `firstLen=0`) caused underflow panic in `restruct.Unpack` — added `isValidScript()` pre-check + `safeLoadScript()` panic recovery
     - `scriptDecompile.go` / `scriptImport.go`: auto-detection of `GameName` from OPCODE path (e.g., `data\LB_EN\OPCODE.txt` → `LB_EN`)
     - Generic operator handles common opcodes (IFN, IFY, GOTO, JUMP, FARCALL, GOSUB, EQU, ADD, RANDOM); unknown opcodes → `UNDEFINED` dump
 

@@ -39,8 +39,10 @@ type Game struct {
 	Coding       charset.Charset
 	Resources    map[string]*pak.Pak
 
-	VM         *VM.VM
-	ScriptList []string
+	VM           *VM.VM
+	ScriptList   []string
+	lbee         bool
+	battleTables []battleTable
 }
 
 func NewGame(opt *GameOptions) *Game {
@@ -48,6 +50,7 @@ func NewGame(opt *GameOptions) *Game {
 		opt.Coding = charset.UTF_8
 	}
 	game := &Game{
+		lbee:         opt.GameName == "LB_EN",
 		Version:      opt.Version,
 		ResourcesDir: opt.ResourcesDir,
 		Coding:       opt.Coding,
@@ -66,7 +69,6 @@ func NewGame(opt *GameOptions) *Game {
 
 func (g *Game) LoadResources() {
 	g.LoadScriptResources(filepath.Join(g.ResourcesDir, ResScript))
-	g.load()
 }
 
 func (g *Game) LoadScriptResources(file string) {
@@ -120,10 +122,12 @@ func (g *Game) load() {
 					continue
 				}
 
-				// PATCH YOREMI: Validate script data before attempting to parse.
-				// Some PAK entries (e.g. SEEN8500, SEEN8501 in Little Busters)
-				// are data tables, not scripts. Their firstLen=0 causes
-				// restruct.Unpack to panic with size underflow.
+				if g.lbee && (entry.Name == "SEEN8500" || entry.Name == "SEEN8501") {
+					g.battleTables = append(g.battleTables, battleTable{entry.Name, entry.Data})
+					continue
+				}
+
+				// Keep other non-script entries outside the opcode VM.
 				if !isValidScript(entry.Data) {
 					glog.Warningf("Skipping invalid script entry '%s' (firstLen < 4, likely data table)\n", entry.Name)
 					continue
@@ -162,7 +166,7 @@ func (g *Game) RunScript() {
 
 }
 
-func (g *Game) ExportScript(dir string, noSubDir bool) {
+func (g *Game) ExportScript(dir string, noSubDir bool) error {
 	if !noSubDir {
 		dir = path.Join(dir, ResScript)
 	}
@@ -185,14 +189,20 @@ func (g *Game) ExportScript(dir string, noSubDir bool) {
 		f.Close()
 	}
 
-	//for i := 1; i < len(g.VM.GlobalLabelGoto)+1; i++ {
-	//	fmt.Println(i, " ", g.VM.GlobalLabelGoto[i])
-	//}
+	for _, table := range g.battleTables {
+		if err := table.export(dir); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
-func (g *Game) ImportScript(dir string, noSubDir bool) {
+func (g *Game) ImportScript(dir string, noSubDir bool) error {
 	if !noSubDir {
 		dir = path.Join(dir, ResScript)
+	}
+	if err := g.importBattleTables(dir); err != nil {
+		return err
 	}
 	for _, name := range g.ScriptList {
 		f, err := os.Open(path.Join(dir, name+ResScriptExt))
@@ -205,6 +215,7 @@ func (g *Game) ImportScript(dir string, noSubDir bool) {
 		}
 		f.Close()
 	}
+	return nil
 }
 
 func (g *Game) ImportScriptWrite(out string) {

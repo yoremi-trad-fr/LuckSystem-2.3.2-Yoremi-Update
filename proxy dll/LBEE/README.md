@@ -31,6 +31,24 @@ define a `PATCHES` variable in one of the formats accepted by
 placing a custom file in the output folder does not select it. For the bundled
 French table, choose `LBEE/FR/french_preset.py` as the custom PATCHES file.
 
+## French dual-language preset (v3.35)
+
+For Steam build 2932384, select `LBEE/FR/french_dual.py` as the custom file.
+Both **FR (EN)** and **FR (JP)** target French. Prefer FR (EN) for the longer
+labels. Some Japanese slots allow only abbreviations. Three single-character
+fields (Rin, pillow, cat) retain the original glyph. The original
+`FR/french_preset.py` remains available for English-slot projects.
+
+The dual preset contains 1,968 entries including 22 unchanged spellings.
+It generates 1,946 replacements. Use the matching v3.35 generator.
+An optional literal `EXACT_OFFSETS = True` in a PATCHES file restricts
+replacement to the listed locations and rejects overflow and overlaps.
+The default duplicate search still applies to presets without this flag.
+
+WinMM handles native text. Install the matching translated SCRIPT.PAK
+separately. The two tutorial sheets PT_ANN and PT_ANN__EN are in PT.PAK.
+CONFIG_TAB1 and CONFIG_TAB2 and their _EN variants are in PARTS.PAK.
+
 ## Generate the complete Russian preset
 
 The repository includes `russian_preset.py` (the former external `patches2.py`

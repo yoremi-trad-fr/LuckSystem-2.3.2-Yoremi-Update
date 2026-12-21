@@ -1,3 +1,35 @@
+# V3.35 — Tables de combat de Little Busters! English Edition
+
+Avec le profil LB_EN, le chargeur intercepte les deux tables après filtrage
+des entrées exclues et avant la lecture des opcodes. Les autres profils
+conservent leur chemin habituel. Le format testé est celui du build 2932384.
+
+| Entrée | Lignes | Attributs avant chaque paire |
+|---|---:|---|
+| SEEN8500 | 142 | 3 octets conservés depuis la source |
+| SEEN8501 | 746 | aucun |
+
+Après l'en-tête de 10 octets, les deux chaînes de chaque ligne sont stockées
+en UTF-16LE, terminées par un mot nul. La lecture repart du début de chaque
+champ, y compris aux positions impaires de SEEN8500. Les huit derniers octets
+sont conservés. Une structure inconnue, un champ tronqué ou de l'UTF-16
+invalide provoquent une erreur.
+
+Les fichiers TXT sont en UTF-8. Chaque ligne commence par son numéro à
+partir de 1, suivi du texte JP puis du texte EN. Les séparateurs sont des
+tabulations et les deux chaînes utilisent les guillemets doubles et les
+échappements de Go. LF, CRLF et la marque UTF-8 initiale sont acceptés.
+L'import refuse les lignes manquantes, décalées, mal échappées ou contenant
+un caractère nul. L'absence d'un fichier entier conserve la table du PAK
+d'entrée, pour les anciens projets à 161 fichiers.
+
+Les tests ciblés s'exécutent avec `go test ./game -run LBEETable` et
+`python "proxy dll/LBEE/test_mixed_patches.py"`. Le préréglage
+`FR/french_dual.py` déclare `EXACT_OFFSETS = True`. Il vérifie la source,
+refuse les chevauchements et les traductions trop longues, puis écarte les
+entrées identiques. Ce réglage évite de reporter un nom complet sur un
+emplacement homonyme plus court.
+
 # V3.29 — Proxy WinMM x86 et chaînes mixtes UTF-8/UTF-16LE pour LBEE
 
 La v3.29 étend le moteur de patch mémoire à Little Busters! English Edition.

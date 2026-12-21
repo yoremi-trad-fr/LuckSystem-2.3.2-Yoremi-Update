@@ -1,7 +1,7 @@
 {
   "name": "frontend",
   "private": true,
-  "version": "3.34",
+  "version": "3.35",
   "type": "module",
   "scripts": {
     "dev": "node ./node_modules/vite/bin/vite.js",

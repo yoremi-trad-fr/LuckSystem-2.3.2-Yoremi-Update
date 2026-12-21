@@ -41,7 +41,9 @@ var scriptImportCmd = &cobra.Command{
 			return fmt.Errorf("cannot import scripts: plugin initialization failed: %w", err)
 		}
 		g.LoadScriptResources(ScriptSource)
-		g.ImportScript(ScriptImportDir, ScriptNoSubDir)
+		if err := g.ImportScript(ScriptImportDir, ScriptNoSubDir); err != nil {
+			return err
+		}
 		g.RunScript()
 
 		// Print summary of undefined (non-text) opcodes that were skipped
