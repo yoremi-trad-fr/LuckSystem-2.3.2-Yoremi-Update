@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"debug/pe"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -131,9 +132,9 @@ type lucaMenuCatalogEntry struct {
 
 var lucaKitDirNames = []string{"proxy dll", "LuckEngine_proxy_DLL.-KIT"}
 
-// SupportsLucaMenuDLL keeps the Win32 proxy-DLL workflow out of native Linux builds.
+// The target is a Windows game even when MinGW runs on Linux.
 func (a *App) SupportsLucaMenuDLL() bool {
-	return runtime.GOOS == "windows"
+	return runtime.GOOS == "windows" || runtime.GOOS == "linux"
 }
 
 // ScanLucaMenuKit inventories every patches.py table in the proxy DLL resource folder.
@@ -186,7 +187,7 @@ func (a *App) ScanLucaMenuKit() LucaMenuInventory {
 
 func (a *App) LucaMenuGenerate(req LucaMenuGenerateRequest) string {
 	if !a.SupportsLucaMenuDLL() {
-		a.logError("Luca DLL: the Windows proxy hook is available only in the Windows GUI.")
+		a.logError("Luca DLL: this tool requires Windows or Linux.")
 		return "ERROR"
 	}
 	if req.ProfileID == "" || req.GameExe == "" || req.OutputDir == "" {
@@ -310,7 +311,7 @@ func (a *App) LucaMenuGenerate(req LucaMenuGenerateRequest) string {
 		if customPatch != "" {
 			customPatchOutput := filepath.Join(req.OutputDir, "custom_patches.py")
 			customPatchOutput, _ = filepath.Abs(customPatchOutput)
-			if !strings.EqualFold(filepath.Clean(customPatch), filepath.Clean(customPatchOutput)) {
+			if !samePath(customPatch, customPatchOutput) {
 				if err := copyFile(customPatch, customPatchOutput); err != nil {
 					a.logError(fmt.Sprintf("Luca DLL: cannot copy custom PATCHES file: %v", err))
 					return "ERROR"
@@ -383,7 +384,7 @@ func (a *App) LucaMenuGenerate(req LucaMenuGenerateRequest) string {
 	if req.BuildDLL {
 		if err := a.buildLucaDLL(req.OutputDir, proxyDLL, architecture); err != nil {
 			a.logError(err.Error())
-			a.log(fmt.Sprintf("Generated patch sources, patches.h and patches.csv are ready; install a Windows C compiler to build %s.dll.", proxyDLL))
+			a.log(fmt.Sprintf("Generated sources, patches.h and patches.csv are ready. See the compiler output above for %s.dll.", proxyDLL))
 			return "ERROR"
 		}
 		a.logOK(fmt.Sprintf("%s.dll generated: %s", proxyDLL, filepath.Join(req.OutputDir, proxyDLL+".dll")))
@@ -415,7 +416,10 @@ func (a *App) findLucaKitDir() string {
 			}
 			for _, name := range lucaKitDirNames {
 				candidate := filepath.Join(dir, name)
-				key := strings.ToLower(filepath.Clean(candidate))
+				key := filepath.Clean(candidate)
+				if runtime.GOOS == "windows" {
+					key = strings.ToLower(key)
+				}
 				if seen[key] {
 					continue
 				}
@@ -984,16 +988,25 @@ func (a *App) runLucaCommand(workdir, name string, args ...string) error {
 	return nil
 }
 
+// Native Linux gcc emits ELF. Keep gcc as a Windows fallback only.
+func lucaCompilers(host, architecture string) []string {
+	if architecture == "x86" {
+		return []string{"i686-w64-mingw32-gcc"}
+	}
+	names := []string{"x86_64-w64-mingw32-gcc"}
+	if host == "windows" {
+		names = append(names, "gcc")
+	}
+	return names
+}
+
 func (a *App) buildLucaDLL(outputDir, proxyDLL, architecture string) error {
 	proxyDLL = normalizeLucaProxyDLL(proxyDLL)
 	architecture = normalizeLucaArchitecture(architecture)
 	defFile := proxyDLL + ".def"
 	outputDLL := proxyDLL + ".dll"
 
-	gccNames := []string{"x86_64-w64-mingw32-gcc", "gcc"}
-	if architecture == "x86" {
-		gccNames = []string{"i686-w64-mingw32-gcc"}
-	}
+	gccNames := lucaCompilers(runtime.GOOS, architecture)
 	for _, name := range gccNames {
 		gcc, err := exec.LookPath(name)
 		if err != nil {
@@ -1011,7 +1024,14 @@ func (a *App) buildLucaDLL(outputDir, proxyDLL, architecture string) error {
 			args = append(args, "-DLUCKPROXY_WINMM")
 		}
 		args = append(args, "-o", outputDLL, "version.c", defFile)
-		return a.runLucaCommand(outputDir, gcc, args...)
+		if err := a.runLucaCommand(outputDir, gcc, args...); err != nil {
+			return err
+		}
+		return checkLucaDLL(filepath.Join(outputDir, outputDLL), architecture)
+	}
+
+	if runtime.GOOS != "windows" {
+		return fmt.Errorf("Luca DLL: %s not found in PATH (install MinGW-w64 for %s)", gccNames[0], architecture)
 	}
 
 	machine := "X64"
@@ -1098,18 +1118,34 @@ func findVisualStudioDevCmd() string {
 	return ""
 }
 
+func checkLucaDLL(path, arch string) error {
+	dll, err := pe.Open(path)
+	if err != nil {
+		return fmt.Errorf("verify Windows DLL: %w", err)
+	}
+	defer dll.Close()
+	machine := uint16(pe.IMAGE_FILE_MACHINE_AMD64)
+	if arch == "x86" {
+		machine = pe.IMAGE_FILE_MACHINE_I386
+	}
+	if dll.Machine != machine || dll.Characteristics&pe.IMAGE_FILE_DLL == 0 {
+		return fmt.Errorf("%s is not a Windows %s DLL", path, arch)
+	}
+	return nil
+}
+
 func findPythonCommand() (string, []string, error) {
-	for _, spec := range [][]string{
-		{"py", "-3"},
-		{"python"},
-		{"python3"},
-	} {
+	candidates := [][]string{{"python3"}}
+	if runtime.GOOS == "windows" {
+		candidates = [][]string{{"py", "-3"}, {"python"}, {"python3"}}
+	}
+	for _, spec := range candidates {
 		path, err := exec.LookPath(spec[0])
 		if err == nil {
 			return path, spec[1:], nil
 		}
 	}
-	return "", nil, fmt.Errorf("Python was not found in PATH.")
+	return "", nil, fmt.Errorf("Python 3 was not found in PATH.")
 }
 
 func extractPyAssignmentString(text, name string) string {
@@ -1689,7 +1725,10 @@ func lucaProxySource(kitDir, name string) string {
 func samePath(a, b string) bool {
 	aa, _ := filepath.Abs(a)
 	bb, _ := filepath.Abs(b)
-	return strings.EqualFold(filepath.Clean(aa), filepath.Clean(bb))
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(aa, bb)
+	}
+	return aa == bb
 }
 
 func lucaProfileSortKey(id string) string {

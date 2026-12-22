@@ -14,7 +14,7 @@ import (
 
 func TestSupportsLucaMenuDLLMatchesPlatform(t *testing.T) {
 	app := NewApp()
-	if got, want := app.SupportsLucaMenuDLL(), runtime.GOOS == "windows"; got != want {
+	if got, want := app.SupportsLucaMenuDLL(), runtime.GOOS == "windows" || runtime.GOOS == "linux"; got != want {
 		t.Fatalf("SupportsLucaMenuDLL() = %v, want %v", got, want)
 	}
 }

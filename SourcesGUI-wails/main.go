@@ -1,3 +1,5 @@
+//go:build !dllcli
+
 package main
 
 import (
@@ -15,7 +17,7 @@ func main() {
 	app := NewApp()
 
 	err := wails.Run(&options.App{
-		Title:     "LuckSystem 2.3.2 - Yoremi fork v3.35",
+		Title:     "LuckSystem 2.3.2 - Yoremi fork v3.35b",
 		Width:     900,
 		Height:    650,
 		MinWidth:  800,

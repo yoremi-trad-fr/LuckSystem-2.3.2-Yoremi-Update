@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -20,6 +21,7 @@ import (
 
 // App struct - GUI backend, calls lucksystem.exe via subprocess
 type App struct {
+	logWriter  io.Writer // optional headless DLL tool
 	ctx        context.Context
 	lucksystem string // path to lucksystem.exe
 	mu         sync.Mutex
@@ -40,50 +42,24 @@ func (a *App) startup(ctx context.Context) {
 // ───────────────────────────────────────
 
 func (a *App) findLuckSystem() {
-	// 1. Same directory as this GUI executable
-	exePath, err := os.Executable()
-	if err == nil {
-		candidate := filepath.Join(filepath.Dir(exePath), "lucksystem.exe")
-		if _, err := os.Stat(candidate); err == nil {
-			a.lucksystem = candidate
-			return
-		}
-		// Also try without .exe (Linux/Mac)
-		candidate = filepath.Join(filepath.Dir(exePath), "lucksystem")
-		if _, err := os.Stat(candidate); err == nil {
-			a.lucksystem = candidate
-			return
-		}
+	name := "lucksystem"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
 	}
-
-	// 2. Current working directory
-	cwd, err := os.Getwd()
-	if err == nil {
-		candidate := filepath.Join(cwd, "lucksystem.exe")
-		if _, err := os.Stat(candidate); err == nil {
-			a.lucksystem = candidate
-			return
-		}
-		candidate = filepath.Join(cwd, "lucksystem")
-		if _, err := os.Stat(candidate); err == nil {
-			a.lucksystem = candidate
+	var dirs []string
+	if exe, err := os.Executable(); err == nil {
+		dirs = append(dirs, filepath.Dir(exe))
+	}
+	if cwd, err := os.Getwd(); err == nil {
+		dirs = append(dirs, cwd)
+	}
+	for _, dir := range dirs {
+		if path, err := exec.LookPath(filepath.Join(dir, name)); err == nil {
+			a.lucksystem = path
 			return
 		}
 	}
-
-	// 3. In PATH
-	path, err := exec.LookPath("lucksystem")
-	if err == nil {
-		a.lucksystem = path
-		return
-	}
-	path, err = exec.LookPath("lucksystem.exe")
-	if err == nil {
-		a.lucksystem = path
-		return
-	}
-
-	a.lucksystem = "" // not found
+	a.lucksystem, _ = exec.LookPath(name)
 }
 
 // GetLuckSystemPath returns the detected path (for UI display)
@@ -225,15 +201,19 @@ func (a *App) ScanGameData() []GamePreset {
 // ───────────────────────────────────────
 
 func (a *App) log(msg string) {
+	if a.logWriter != nil {
+		fmt.Fprintln(a.logWriter, msg)
+		return
+	}
 	wailsRuntime.EventsEmit(a.ctx, "log", msg)
 }
 
 func (a *App) logError(msg string) {
-	wailsRuntime.EventsEmit(a.ctx, "log", "[ERROR] "+msg)
+	a.log("[ERROR] " + msg)
 }
 
 func (a *App) logOK(msg string) {
-	wailsRuntime.EventsEmit(a.ctx, "log", "[OK] "+msg)
+	a.log("[OK] " + msg)
 }
 
 // ───────────────────────────────────────
@@ -243,7 +223,7 @@ func (a *App) logOK(msg string) {
 // runLuckSystem executes lucksystem with given arguments, streaming output to console
 func (a *App) runLuckSystem(args ...string) error {
 	if a.lucksystem == "" {
-		a.logError("lucksystem.exe not found! Place it next to the GUI or use Settings to locate it.")
+		a.logError("LuckSystem CLI not found. Check the executable and its permissions.")
 		return fmt.Errorf("lucksystem not found")
 	}
 

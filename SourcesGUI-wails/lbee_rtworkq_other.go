@@ -1,10 +1,10 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package main
 
 import "errors"
 
-var errLBEERTWorkQWindows = errors.New("LBEE RTWorkQ is available in the Windows GUI")
+var errLBEERTWorkQWindows = errors.New("LBEE RTWorkQ is available in the Windows and Linux GUIs")
 
 func readLBEERTWorkQDictionary(string) (lbeeRTWorkQDictionary, error) {
 	return nil, errLBEERTWorkQWindows

@@ -1,3 +1,23 @@
+# V3.35b — Windows and Linux x86_64
+
+22/12/2026
+
+- Fixed stale text rows, profile and slot counts, EXE hints and output file names when switching games in Luca Menu DLL. The filter and selection count now follow edits.
+- Expanded the translation table and fixed overlapping RTWorkQ export buttons at the default window size.
+- Released the native Linux GUI with the CLI and DLL companion. No first-run build is needed.
+- Sous Windows et Linux, le tableau de traduction, les compteurs et les indications de fichiers suivent le profil actif. Les boutons RTWorkQ ne se chevauchent plus.
+- La version Linux intègre les nouveautés des versions 3.33 à 3.35. Le numéro affiché est 3.35b. Les métadonnées numériques de compilation utilisent 3.35.1.
+
+## Linux x86_64
+
+- Added the Linux companion `lucksystem-dll` and enabled both DLL tools
+  in the Wails interface. Linux edits the community RTWorkQ dictionary
+  offline and uses MinGW-w64 to build menu DLLs for Windows games.
+- Added Linux builds for the LBEE tables and the LBEE and LUNARiA presets.
+  Windows retains the existing Win32 dictionary editor and compiler selection.
+- Les sources et les profils de traduction sont livrés dans `proxy dll`.
+  La DLL communautaire et les fichiers des jeux restent à fournir séparément.
+
 # V3.35 — Little Busters! English Edition
 
 - LB_EN now handles the two battle tables separately from the script VM.

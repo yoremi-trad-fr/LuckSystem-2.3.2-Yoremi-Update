@@ -55,6 +55,8 @@
   let consoleMenuX = 0;
   let consoleMenuY = 0;
   let lsPath = '';
+  const linuxHost = /Linux/i.test(navigator.userAgent);
+  const cliName = linuxHost ? 'lucksystem' : 'lucksystem.exe';
   let lucaMenuDllAvailable = false;
   let uiLanguage = 'fr';
 
@@ -417,7 +419,7 @@
     lucaMenuDllAvailable = await SupportsLucaMenuDLL();
     lsPath = await GetLuckSystemPath();
     if (lsPath) {
-      addLine('LuckSystem 2.3.2 - Yoremi fork v3.35');
+      addLine('LuckSystem 2.3.2 - Yoremi fork v3.35b');
       addLine('Executable: ' + lsPath);
       // Scan data/ folder for game presets
       gamePresets = (await ScanGameData()) || [];
@@ -425,8 +427,8 @@
         addLine('Found ' + gamePresets.length + ' game preset(s): ' + gamePresets.map(p => p.name).join(', '));
       }
     } else {
-      addLine('[ERROR] lucksystem.exe not found!');
-      addLine('Place lucksystem.exe next to the GUI, or click "Locate" below.');
+      addLine('[ERROR] ' + cliName + ' not found!');
+      addLine('Place ' + cliName + ' next to the GUI, or click "Locate" below.');
     }
     addLine('Ready.');
   });
@@ -610,10 +612,6 @@
     return lucaProfiles(inventory).find(p => p.id === game) || null;
   }
 
-  function lucaProxyName() {
-    return lucaProxyChoice;
-  }
-
   function lucaGameLabel(profile) {
     return profile.id === 'LBEE' ? 'LB/LBEE' : profile.name + ' (' + profile.id + ')';
   }
@@ -623,24 +621,23 @@
     return profile?.proxyDll === 'winmm' ? profile.architecture : 'x86';
   }
 
-  function lucaGameProfiles() {
-    return lucaProfiles().filter(p => !p.id.includes('/'));
+  function lucaGameProfiles(inventory = lucaInventory) {
+    return lucaProfiles(inventory).filter(p => !p.id.includes('/'));
   }
 
-  function lucaFamilyProfiles() {
-    const profile = currentLucaProfile();
+  function lucaFamilyProfiles(profile, inventory) {
     if (!profile) return [];
     const root = (profile.id || '').split('/')[0];
-    return lucaProfiles().filter(p => p.id === root || p.id.startsWith(root + '/'));
+    return lucaProfiles(inventory).filter(p => p.id === root || p.id.startsWith(root + '/'));
   }
 
   function lucaSlotEntryCount(profile, slot = lucaSlot) {
     return (profile?.entries || []).filter(e => e.slot === slot).length;
   }
 
-  function lucaSlotSourceProfile(slot = lucaSlot) {
-    const current = currentLucaProfile();
-    return lucaFamilyProfiles()
+  function lucaSlotSourceProfile(slot = lucaSlot, game = lucaGame, inventory = lucaInventory) {
+    const current = currentLucaProfile(game, inventory);
+    return lucaFamilyProfiles(current, inventory)
       .filter(p => lucaSlotEntryCount(p, slot) > 0)
       .sort((a, b) => {
         const expected = slot === 'jp' ? '/slots-jp' : slot === 'cn' ? '/slots-cn' : '';
@@ -655,15 +652,13 @@
       })[0] || null;
   }
 
-  function lucaAvailableSlotCount(slot) {
-    const source = lucaSlotSourceProfile(slot);
-    return lucaSlotEntryCount(source, slot);
-  }
-
-  function lucaSafeFrenchCount(slot = lucaSlot) {
-    const source = lucaSlotSourceProfile(slot);
-    return (source?.entries || []).filter(e => e.slot === slot && e.safeAuto && e.suggestedFr).length;
-  }
+  // Svelte tracks the variables used in the expression, not helper defaults.
+  $: activeProfile = currentLucaProfile(lucaGame, lucaInventory);
+  $: slotProfile = lucaSlotSourceProfile(lucaSlot, lucaGame, lucaInventory);
+  $: slotCounts = ['en', 'jp', 'cn'].map(slot =>
+    lucaSlotEntryCount(lucaSlotSourceProfile(slot, lucaGame, lucaInventory), slot));
+  $: safeFrenchCount = (slotProfile?.entries || []).filter(e =>
+    e.slot === lucaSlot && e.safeAuto && e.suggestedFr).length;
 
   function slotLabel(slot) {
     if (slot === 'jp') return t('Japonais', 'Japanese');
@@ -742,6 +737,7 @@
       lucaFillMode = 'fr';
     }
     lucaExe = '';
+    lucaSearch = '';
     lucaBuildDll = true;
     lucaCustomPatch = '';
     syncLucaProfileDefaults();
@@ -787,21 +783,21 @@
     lucaEntries = lucaEntries.map(e => ({ ...e, target: '', include: false }));
   }
 
-  function lucaVisibleEntries() {
-    const q = lucaSearch.trim().toLowerCase();
-    return lucaEntries.filter(e => {
+  function lucaVisibleEntries(entries, search) {
+    const q = search.trim().toLowerCase();
+    return entries.filter(e => {
       if (!q) return true;
       return [e.source, e.target, e.context, e.note, e.category, e.textKind]
         .some(v => (v || '').toLowerCase().includes(q));
     });
   }
 
-  function lucaSelectedEntries() {
-    return lucaEntries.filter(e => e.include && e.target);
+  function lucaSelectedEntries(entries) {
+    return entries.filter(e => e.include && e.target);
   }
 
   async function browseLucaExe() {
-    const f = await SelectFile(t("Sélectionner l'EXE du jeu Luca", 'Select Luca game EXE'), '*.exe', t('Fichiers exécutables', 'Executable files'));
+    const f = await SelectFile(t("Sélectionner l'EXE du jeu Luca", 'Select Luca game EXE'), '*.exe;*.EXE', t('Fichiers exécutables', 'Executable files'));
     if (f) lucaExe = f;
   }
 
@@ -820,7 +816,7 @@
   }
 
   async function browseLBEERTWorkQDll() {
-    const file = await SelectFile(t('Choisir la DLL communautaire corrigée', 'Select the fixed community DLL'), '*.dll', 'DLL');
+    const file = await SelectFile(t('Choisir la DLL communautaire corrigée', 'Select the fixed community DLL'), '*.dll;*.DLL', 'DLL');
     if (file) lbeeRTWorkQDll = file;
   }
 
@@ -846,7 +842,7 @@
   }
 
   function startLucaGenerate() {
-    const entries = lucaSelectedEntries().map(e => ({
+    const entries = lucaSelectedEntries(lucaEntries).map(e => ({
       rawOffset: e.rawOffset,
       source: e.source,
       target: e.target,
@@ -976,7 +972,7 @@
         <Icon name={lsPath ? 'check' : 'warning'} size={17} />
         <span class="engine-status-copy">
           <strong>{lsPath ? t('Moteur détecté', 'Engine detected', uiLanguage) : t('Moteur introuvable', 'Engine not found', uiLanguage)}</strong>
-          <small>{lsPath || t('Cliquer pour localiser lucksystem.exe', 'Click to locate lucksystem.exe', uiLanguage)}</small>
+          <small>{lsPath || t('Cliquer pour localiser ', 'Click to locate ', uiLanguage) + cliName}</small>
         </span>
       </button>
       <label class="ui-language">
@@ -1014,7 +1010,7 @@
           <h2>{categoryLabel(activeCategory, uiLanguage)}</h2>
           <p>{categoryDescription(activeCategory, uiLanguage)}</p>
         </div>
-        <span class="version-badge">Yoremi fork · v3.35</span>
+        <span class="version-badge">Yoremi fork · v3.35b</span>
       </div>
 
       <div class="operation-tabs" role="tablist" aria-label={t('Opérations disponibles', 'Available operations', uiLanguage)}>
@@ -1375,19 +1371,22 @@
       <!-- LUCA MENU DLL -->
       {:else if selectedOp === 'luca_menu_dll'}
         <div class="form-title">Luca Menu DLL</div>
+        {#if linuxHost}
+          <div class="form-hint">{t('Python 3 crée les sources. MinGW-w64 compile la DLL Windows pour Wine ou Proton.', 'Python 3 generates sources. MinGW-w64 builds the Windows DLL for Wine or Proton.', uiLanguage)}</div>
+        {/if}
 
         {#if !lucaInventory}
           <div class="form-actions" style="justify-content:flex-start">
             <button class="btn btn-primary" on:click={loadLucaInventory}>{t("Charger l'inventaire Luca", 'Load Luca inventory', uiLanguage)}</button>
           </div>
-        {:else if !currentLucaProfile()}
+        {:else if !activeProfile}
           <div class="form-hint form-hint-warn">{t('Aucun profil Luca disponible dans le kit.', 'No Luca profile is available in the kit.', uiLanguage)}</div>
         {:else}
           <div class="form-group">
             <label>{t('Profil et slot :', 'Profile and slot:', uiLanguage)}</label>
             <div class="form-row">
               <select bind:value={lucaGame} on:change={() => setLucaGame(lucaGame)}>
-                {#each lucaGameProfiles() as profile}
+                {#each lucaGameProfiles(lucaInventory) as profile}
                   <option value={profile.id}>{lucaGameLabel(profile)}</option>
                 {/each}
               </select>
@@ -1399,25 +1398,25 @@
               <button class="btn" on:click={loadLucaInventory}>Rescan</button>
             </div>
             <div class="form-hint">
-              EN {lucaAvailableSlotCount('en')} · JP {lucaAvailableSlotCount('jp')} · CN {lucaAvailableSlotCount('cn')} · {t('FR sûr sur ce slot', 'safe FR strings in this slot', uiLanguage)} {lucaSafeFrenchCount()}
+              EN {slotCounts[0]} · JP {slotCounts[1]} · CN {slotCounts[2]} · {t('FR sûr sur ce slot', 'safe FR strings in this slot', uiLanguage)} {safeFrenchCount}
             </div>
-            {#if lucaSlotSourceProfile() && lucaSlotSourceProfile().id !== currentLucaProfile().id}
-              <div class="form-hint">{t('Inventaire du slot chargé depuis', 'Slot inventory loaded from', uiLanguage)} {lucaSlotSourceProfile().id}.</div>
-            {:else if !lucaSlotSourceProfile()}
+            {#if slotProfile && slotProfile.id !== activeProfile.id}
+              <div class="form-hint">{t('Inventaire du slot chargé depuis', 'Slot inventory loaded from', uiLanguage)} {slotProfile.id}.</div>
+            {:else if !slotProfile}
               <div class="form-hint form-hint-warn">{t('Aucune chaîne du slot', 'No strings from the', uiLanguage)} {slotLabel(lucaSlot)} {t("n'est encore inventoriée pour ce jeu.", 'slot have been inventoried for this game yet.', uiLanguage)}</div>
             {/if}
           </div>
 
           <div class="form-group">
             <label>{t('EXE du jeu', 'Game EXE', uiLanguage)} <span class="required">*</span> :</label>
-            <div class="form-row"><input type="text" bind:value={lucaExe} placeholder={currentLucaProfile().gameExe || t('Sélectionnez le véritable EXE du jeu', 'Select the actual game EXE', uiLanguage)} /><button class="btn" on:click={browseLucaExe}>Select</button></div>
+            <div class="form-row"><input type="text" bind:value={lucaExe} placeholder={activeProfile.gameExe || t('Sélectionnez le véritable EXE du jeu', 'Select the actual game EXE', uiLanguage)} /><button class="btn" on:click={browseLucaExe}>Select</button></div>
             <div class="form-hint">{t("Sélectionnez l'EXE présent dans le dossier du jeu afin de vérifier les offsets et la taille des chaînes.", 'Select the EXE located in the game folder so offsets and string sizes can be verified.', uiLanguage)}</div>
           </div>
 
           <div class="form-group">
             <label>{t('Dossier de sortie', 'Output folder', uiLanguage)} <span class="required">*</span> :</label>
             <div class="form-row"><input type="text" bind:value={lucaOutputDir} readonly /><button class="btn" on:click={browseLucaOutput}>Select</button></div>
-            <div class="form-hint">{t('Le dossier recevra', 'The folder will receive', uiLanguage)} {lucaCustomPatch ? 'mixed_patches.py, custom_patches.py' : lucaFillMode === 'ru' ? 'mixed_patches.py, russian_preset.py' : 'patches.py'}, patches.h, patches.csv, version.c, {lucaProxyName()}.def {t('et', 'and', uiLanguage)} {lucaProxyName()}.dll {t('si la compilation réussit.', 'if compilation succeeds.', uiLanguage)}</div>
+            <div class="form-hint">{t('Le dossier recevra', 'The folder will receive', uiLanguage)} {lucaCustomPatch ? 'mixed_patches.py, custom_patches.py' : lucaFillMode === 'ru' ? 'mixed_patches.py, russian_preset.py' : 'patches.py'}, patches.h, patches.csv, version.c, {lucaProxyChoice}.def {t('et', 'and', uiLanguage)} {lucaProxyChoice}.dll {t('si la compilation réussit.', 'if compilation succeeds.', uiLanguage)}</div>
           </div>
 
           {#if (lucaGame || '').split('/')[0].toUpperCase() === 'LBEE'}
@@ -1481,11 +1480,11 @@
             <div class="form-hint">{t('Les modes sûrs limitent la sélection aux chaînes communes aux quatre jeux et compatibles avec le budget du slot.', 'Safe modes limit selection to strings shared by all four games and compatible with the slot budget.', uiLanguage)}</div>
           </div>
 
-          <div class="form-group">
-            <label>{t('Filtre :', 'Filter:', uiLanguage)}</label>
+          <div class="form-group luca-filter">
+            <label for="luca-filter">{t('Filtre :', 'Filter:', uiLanguage)}</label>
             <div class="form-row">
-              <input type="text" bind:value={lucaSearch} placeholder={t('source, cible, contexte...', 'source, target, context...', uiLanguage)} />
-              <span class="luca-count">{lucaSelectedEntries().length} {t('sélectionnée(s)', 'selected', uiLanguage)} · {lucaVisibleEntries().length} {t('visible(s)', 'visible', uiLanguage)} · slot {slotLabel(lucaSlot)}</span>
+              <input id="luca-filter" type="text" bind:value={lucaSearch} placeholder={t('source, cible, contexte...', 'source, target, context...', uiLanguage)} />
+              <span class="luca-count">{lucaSelectedEntries(lucaEntries).length} {t('sélectionnée(s)', 'selected', uiLanguage)} · {lucaVisibleEntries(lucaEntries, lucaSearch).length} {t('visible(s)', 'visible', uiLanguage)} · slot {slotLabel(lucaSlot)}</span>
             </div>
           </div>
 
@@ -1497,7 +1496,7 @@
               <div>{t('Cible', 'Target', uiLanguage)}</div>
               <div>Budget</div>
             </div>
-            {#each lucaVisibleEntries() as entry (entry.rawOffset + entry.source)}
+            {#each lucaVisibleEntries(lucaEntries, lucaSearch) as entry (entry.rawOffset + entry.source)}
               <div class="luca-row" class:entry-warn={entryTooLong(entry)}>
                 <div class="luca-check"><input type="checkbox" bind:checked={entry.include} /></div>
                 <div>
@@ -1516,7 +1515,7 @@
               <span class="running-indicator"></span> Running...
             {:else}
               <button class="btn btn-primary" on:click={startLucaGenerate}
-                disabled={!lucaExe || !lucaOutputDir || (lucaSelectedEntries().length === 0 && !lucaCustomPatch)}>
+                disabled={!lucaExe || !lucaOutputDir || (lucaSelectedEntries(lucaEntries).length === 0 && !lucaCustomPatch)}>
                 {t('Générer le kit DLL', 'Generate DLL kit', uiLanguage)}
               </button>
             {/if}
@@ -1525,13 +1524,16 @@
 
       {:else if selectedOp === 'lbee_rtworkq'}
         <div class="form-title">LBEE RTWorkQ.dll</div>
+        {#if linuxHost}
+          <div class="form-hint">{t('Le dictionnaire est édité directement sous Linux. Choisissez un dossier de sortie distinct.', 'The dictionary is edited directly on Linux. Choose a separate output folder.', uiLanguage)}</div>
+        {/if}
         <div class="form-group">
           <label for="lbee-rtworkq-dll">{t('DLL communautaire corrigée', 'Fixed community DLL', uiLanguage)}</label>
           <div class="form-row">
             <input id="lbee-rtworkq-dll" type="text" value={lbeeRTWorkQDll} placeholder="RTWorkQ.dll" readonly />
             <button class="btn" on:click={browseLBEERTWorkQDll} disabled={running}>{t('Choisir', 'Select', uiLanguage)}</button>
           </div>
-          <div class="form-row">
+          <div class="form-row" style="flex-wrap:wrap; margin-top:7px">
             <button class="btn" on:click={() => exportLBEERTWorkQ(false)} disabled={running || !lbeeRTWorkQDll}>{t('Exporter le dictionnaire', 'Export dictionary', uiLanguage)}</button>
             <button class="btn" on:click={() => exportLBEERTWorkQ(true)} disabled={running || !lbeeRTWorkQDll}>{t('Exporter un modèle avec le texte source', 'Export a source-text template', uiLanguage)}</button>
           </div>
@@ -1658,7 +1660,7 @@
         <div class="form-title">{t('À propos', 'About', uiLanguage)}</div>
         <div class="about-panel">
           <div class="about-logo">LuckSystem</div>
-          <div class="about-subtitle">Fork · Yoremi-v3.35</div>
+          <div class="about-subtitle">Fork · Yoremi-v3.35b</div>
           <div class="about-desc">
             {t("Interface graphique pour LuckSystem, l'outil de traduction de visual novels Visual Art's / Key.", "Graphical interface for LuckSystem, the Visual Art's / Key visual novel translation tool.", uiLanguage)}<br>
             {t('Inclut des correctifs CZ (CZ1, CZ4), script et PAK, ainsi que la gestion des processus.', 'Includes CZ (CZ1, CZ4), script, and PAK fixes, plus process management.', uiLanguage)}
@@ -1673,7 +1675,7 @@
               <span class="about-link-url">https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update</span>
             </div>
           </div>
-          <div class="about-version">v3.35 GUI · Wails + Svelte</div>
+          <div class="about-version">v3.35b GUI · Wails + Svelte</div>
         </div>
       {/if}
       </section>
@@ -1687,7 +1689,7 @@
         <div class="console-icon"><Icon name="terminal" size={17} /></div>
         <div>
           <strong>{t('Activité', 'Activity', uiLanguage)}</strong>
-          <small>{running ? t('Traitement en cours…', 'Processing…', uiLanguage) : t('Prêt — lucksystem.exe v2.3.2', 'Ready — lucksystem.exe v2.3.2', uiLanguage)}</small>
+          <small>{running ? t('Traitement en cours…', 'Processing…', uiLanguage) : t('Prêt — ', 'Ready — ', uiLanguage) + cliName + ' v3.35b'}</small>
         </div>
       </div>
       <div class="console-actions">

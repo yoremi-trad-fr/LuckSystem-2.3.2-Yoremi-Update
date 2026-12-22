@@ -296,7 +296,8 @@ button { color: inherit; }
 .workflow-panel > .form-hint,
 .workflow-panel > .form-actions,
 .workflow-panel > .about-panel,
-.workflow-panel > .form-group:has(.luca-table) {
+.workflow-panel > .luca-filter,
+.workflow-panel > .luca-table {
   grid-column: 1 / -1;
 }
 

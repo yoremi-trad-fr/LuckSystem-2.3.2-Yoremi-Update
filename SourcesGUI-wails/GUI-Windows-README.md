@@ -1,10 +1,12 @@
-# LuckSystem GUI (Windows) — Yoremi fork v3.35
+# LuckSystem GUI (Windows) — Yoremi fork v3.35b
 
 Graphical interface for [LuckSystem](https://github.com/wetor/LuckSystem), the Visual Art's/Key visual novel translation toolkit.
 
 Interface graphique pour [LuckSystem](https://github.com/wetor/LuckSystem), l'outil de traduction de visual novels Visual Art's/Key.
 
-![LuckSystem GUI](screenshot.png)
+In v3.35b, Luca Menu DLL updates the translation table, counts and file names when switching profiles. The RTWorkQ export controls wrap when necessary.
+
+En 3.35b, la sélection d’un profil Luca actualise le tableau, les compteurs et les noms de fichiers. Les boutons d’export RTWorkQ restent accessibles dans la fenêtre par défaut.
 
 ## Architecture
 
@@ -19,15 +21,16 @@ This design follows [wetor's recommendation](https://github.com/wetor/LuckSystem
 
 ## Setup
 
-1. Download `lucksystem.exe` from [LuckSystem releases](https://github.com/wetor/LuckSystem/releases) (or build from the [Yoremi fork](https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update))
-2. Place `lucksystem.exe` next to `LuckSystemGUI.exe`
-3. Keep the complete `proxy dll` folder next to both executables
-4. Run `LuckSystemGUI.exe`
+1. Extract the complete Windows archive from the [Yoremi releases](https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update/releases).
+2. Keep `lucksystem.exe`, `data` and `proxy dll` next to `LuckSystemGUI.exe`.
+3. Run `LuckSystemGUI.exe`.
+
+Extrayez toute l'archive Windows puis lancez `LuckSystemGUI.exe`. Conservez la CLI et les dossiers `data` et `proxy dll` dans le même répertoire.
 
 Expected Windows release layout:
 
 ```text
-Windows/
+3.35b/
 ├── LuckSystemGUI.exe
 ├── lucksystem.exe
 ├── data/
@@ -78,9 +81,9 @@ the target cell geometry, texture width, and PAK entry length. Version 3.28
 also preserves CZ2 entry length during normal PNG image import, preventing
 startup font-texture errors after a shorter recompression.
 
-### Luca Menu DLL (Windows only)
+### Luca Menu DLL on Windows
 
-Open `DLL HOOK -> Luca Menu DLL`, select the game EXE and output folder, then
+Open `Tools -> Luca Menu DLL`, select the game EXE and output folder, then
 choose two independent values:
 
 - **Source slot:** English, Japanese, or Simplified Chinese. This is the menu

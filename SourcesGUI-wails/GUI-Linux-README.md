@@ -1,41 +1,99 @@
-# LuckSystem GUI (Linux) — Yoremi fork v3.35
+# LuckSystem GUI (Linux) — Yoremi fork v3.35b
 
 Graphical interface for [LuckSystem](https://github.com/wetor/LuckSystem), the Visual Art's/Key visual novel translation toolkit.
 
 Interface graphique pour [LuckSystem](https://github.com/wetor/LuckSystem), l'outil de traduction de visual novels Visual Art's/Key.
 
-## Architecture
+## Démarrage rapide
 
-The GUI is a **standalone wrapper** — it does NOT embed LuckSystem source code. It calls `lucksystem` via subprocess, exactly like you would from a terminal.
-
-```
-LuckSystemGUI      ←→  lucksystem (subprocess)
-   (Wails/Go)              (CLI tool)
-```
-
-This design follows [wetor's recommendation](https://github.com/wetor/LuckSystem) to keep the GUI separated from the core tool for cross-platform compatibility and maintainability.
-
-> **Platform note:** **Luca Menu DLL** and **LBEE RTWorkQ.dll** are available
-> in the Windows GUI. These workflows rely on Win32 APIs for DLL handling.
-
-## Setup
-
-1. Download the Linux binary `lucksystem` from [LuckSystem releases](https://github.com/wetor/LuckSystem/releases) (or build from the [Yoremi fork](https://github.com/yoremi-trad-fr/LuckSystem-2.3.2-Yoremi-Update))
-2. Place `lucksystem` in the same directory as `LuckSystemGUI`
-3. Make sure both files are executable:
+Extraire l’archive dans un dossier accessible en écriture. Conserver les
+dossiers `data` et `proxy dll` à côté des exécutables. Depuis le dossier Linux,
+lancer les commandes suivantes.
 
 ```bash
-chmod +x lucksystem
-chmod +x LuckSystemGUI
-```
-
-4. Run:
-
-```bash
+./lucksystem --version
+./lucksystem-dll profiles
 ./LuckSystemGUI
 ```
 
-The GUI auto-detects `lucksystem` in the same directory, current working directory, or system PATH. You can also manually locate it by clicking the path indicator in the title bar.
+Les trois programmes sont précompilés pour Linux x86_64. Le premier lancement
+ne compile et ne télécharge rien. Aucun besoin de Go, GCC natif ou npm pour
+utiliser cette archive. Les deux outils en ligne de commande fonctionnent
+sans bureau graphique.
+
+### Dépendances d’exécution
+
+L’interface utilise GTK 3 et WebKitGTK 4.1. Si ces bibliothèques manquent,
+installer le paquet suivant et ses dépendances sur Debian 12 ou Ubuntu 24.04.
+
+```bash
+sudo apt install libwebkit2gtk-4.1-0
+```
+
+La création des DLL de menus nécessite Python 3.10+ et le compilateur
+MinGW-w64 correspondant au jeu Windows. Pour couvrir LBEE (x86) et
+LUNARiA (x64), installer les deux compilateurs.
+
+```bash
+sudo apt install python3 gcc-mingw-w64-i686 gcc-mingw-w64-x86-64
+```
+
+L’éditeur RTWorkQ fonctionne sans ces compilateurs. La DLL communautaire
+et les fichiers des jeux sont à fournir séparément.
+
+## Les deux outils DLL
+
+- **Luca Menu DLL** prépare les textes avec Python 3.10+ et compile une DLL
+  Windows avec MinGW-w64. LBEE cible WinMM x86 et LUNARiA cible WinMM x64.
+  Pour générer seulement les sources, décocher la DLL ou ajouter `-sources`.
+- **LBEE RTWorkQ.dll** lit et réécrit le dictionnaire JSON UTF-8 d’une DLL
+  communautaire fournie par l’utilisateur. Cette opération se fait sous Linux
+  sans charger la DLL et sans Wine. Merci à dolamroth pour la version corrigée.
+- **LB_EN** exporte les objets et titres des combats dans les tables
+  SEEN8500 et SEEN8501. Les anciens projets restent compatibles.
+
+Les commandes ci-dessous utilisent de nouveaux dossiers de sortie. Remplacer
+les chemins d’exemple. Pour la DLL RTWorkQ, commencer par exporter le
+dictionnaire, modifier le JSON, puis lancer l’import.
+
+```bash
+./lucksystem-dll export /chemin/RTWorkQ.dll traduction.json
+./lucksystem-dll import /chemin/RTWorkQ.dll traduction.json sortie-rt
+./lucksystem-dll menu -game LBEE -exe /chemin/LITBUS_WIN32.exe -out sortie-lb
+./lucksystem-dll menu -game LBEE -exe /chemin/LITBUS_WIN32.exe -out sortie-dual -patch "proxy dll/LBEE/FR/french_dual.py"
+./lucksystem-dll menu -game LUNARiA -exe /chemin/LUNARiA.exe -out sortie-lunaria
+```
+
+Les profils visent les versions Steam Windows LBEE 2932384 et LUNARiA
+25983470. Sauvegarder toute DLL locale de même nom avant une installation.
+Pour un jeu Windows sous Proton, placer seulement la DLL choisie à côté
+de l’exécutable du jeu après avoir fermé le jeu. Si nécessaire, sélectionner
+l’option de lancement Steam correspondante en conservant les autres options.
+
+| Fichier choisi | Option pour le jeu sous Proton |
+| --- | --- |
+| winmm.dll | `WINEDLLOVERRIDES="winmm=n,b" %command%` |
+| version.dll | `WINEDLLOVERRIDES="version=n,b" %command%` |
+| RTWorkQ.dll | `WINEDLLOVERRIDES="rtworkq=n,b" %command%` |
+
+Tester une seule DLL à la fois. En cas de problème, remettre les options
+de lancement précédentes et restaurer le fichier local sauvegardé.
+Le fonctionnement en jeu dépend de la version de Wine ou de Proton.
+Les DLL ciblent exclusivement les exécutables Windows.
+
+## English quick start
+
+Keep both resource directories next to the Linux executables. Run
+`./lucksystem-dll --help` for the headless workflow. The community RTWorkQ
+DLL is supplied by the user. For Luca menus use Python 3.10+ and install
+the MinGW-w64 C compiler matching the Windows game, i686 for LBEE or
+x86_64 for LUNARiA. See the table above for per-game Proton settings.
+
+All three binaries are prebuilt for x86_64 Linux. The GUI uses GTK 3
+and WebKitGTK 4.1. On Debian 12 or Ubuntu 24.04, install
+`libwebkit2gtk-4.1-0` with its dependencies if needed. No first-run build
+is required. The CLI programs run without a desktop environment.
+Extract to a filesystem that allows execution.
 
 ## Features
 
@@ -97,33 +155,14 @@ AIR, CLANNAD, Kanon, Little Busters, Summer Pockets, Harmonia, LOOPERS, LUNARiA,
 
 ## Build from source (Linux)
 
-Requires: [Go 1.23+](https://go.dev/), [Node.js](https://nodejs.org/), [Wails CLI](https://wails.io/)
-
-```bash
-cd frontend && npm install && cd ..
-go mod tidy
-wails dev          # Development with hot-reload
-wails build        # Build to build/bin/LuckSystemGUI
-```
-
-> ⚠️ **Do NOT run `npm audit fix --force`** — it upgrades Svelte/Vite to incompatible major versions.
-
-If a build fails with `sh: 1: vite: Permission denied`, remove the stale frontend dependencies and reinstall them:
-
-```bash
-rm -rf frontend/node_modules
-cd frontend && npm install && cd ..
-wails build -tags webkit2_41
-```
-
-Since v3.20 the bundled npm scripts call Vite through `node ./node_modules/vite/bin/vite.js`, so the build no longer depends on the executable bit of `node_modules/.bin/vite`.
-
-## Notes
-
-- No `.exe` extension on Linux
-- No Luca menu proxy-DLL generator in the native Linux GUI
-- If the app does not launch, check execution permissions
-- Wayland users may need XWayland depending on desktop environment
+From a clean checkout on Linux x86_64, install Go 1.23+, Node.js with npm,
+Git, tar, Python 3.10+, GCC, pkg-config, GTK 3 and WebKitGTK 4.1 development
+files. On Debian, the native development packages are `build-essential`,
+`pkg-config`, `libgtk-3-dev` and `libwebkit2gtk-4.1-dev`. Install both MinGW-w64
+compilers for the full DLL tests. Run `bash tools/build-linux.sh` from the root.
+The script tests the CLI and GUI, builds the checked-in Wails bindings and
+the frontend, and produces an archive plus its SHA-256 checksum in `dist/`.
+Set `LUCA_REQUIRE_MINGW=1` to require both Windows targets in tests.
 
 ## Credits
 

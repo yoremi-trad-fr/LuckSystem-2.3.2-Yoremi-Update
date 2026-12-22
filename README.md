@@ -1,4 +1,4 @@
-# LuckSystem 2.3.2 — Yoremi Fork (v3.35)
+# LuckSystem 2.3.2 — Yoremi Fork (v3.35b)
 
 Fork de [LuckSystem](https://github.com/wetor/LuckSystem) avec corrections de bugs, support de nouveaux formats, et interface graphique pour la traduction de visual novels Visual Art's/Key.
 
@@ -26,14 +26,16 @@ Windows/                       Linux/
 ├── LuckSystemGUI.exe          ├── LuckSystemGUI
 ├── lucksystem.exe             ├── lucksystem
 ├── data/                      ├── data/
-├── proxy dll/                 ├── README.md
-├── README.md                  ├── Fork-CHANGELOG.md
-├── Fork-CHANGELOG.md          └── Fork-TECHNICAL.md
-└── Fork-TECHNICAL.md
+├── proxy dll/                 ├── proxy dll/
+├── README.md                  ├── lucksystem-dll
+├── Fork-CHANGELOG.md          ├── README.md
+└── Fork-TECHNICAL.md          ├── GUI-Linux-README.md
+                               ├── Fork-CHANGELOG.md
+                               └── Fork-TECHNICAL.md
 ```
 
 On Windows, keep `proxy dll` for the Luca menu hook and double-click
-`LuckSystemGUI.exe`. On Linux, run `chmod +x LuckSystemGUI lucksystem` once,
+`LuckSystemGUI.exe`. On Linux, run `chmod +x LuckSystemGUI lucksystem lucksystem-dll` once,
 then start the interface with `./LuckSystemGUI`. The interface language can be
 changed between **Français** and **English** in the application header.
 
@@ -55,10 +57,10 @@ A graphical interface is available in this fork, built with Wails (Go + Svelte).
 - MUSIC/VOICE/SYSVOICE PAK audio extraction to native Ogg, with optional MP3 copies and Ogg/MP3 conversion
 - Font Extract / Edit (append, insert, redraw modes, Arabic metrics preset, manual X/Y/advance offsets, manual connector bleed)
 - Vietnamese Font Patch for AIR / Planetarian SG (slot/family selectors, TTF/OTF selection, Y-offset test folders, optional Latin redraw test mode)
-- **Windows only:** Luca Menu DLL hook generator for AIR, Kanon, Harmonia HD, LOOPERS, Little Busters! English Edition, and LUNARiA Steam, with UTF-8/UTF-16LE budget checks and automatic proxy and architecture selection
+- **Windows / Linux:** Luca Menu DLL hook generator for AIR, Kanon, Harmonia HD, LOOPERS, Little Busters! English Edition, and LUNARiA Steam, with UTF-8/UTF-16LE budget checks and automatic proxy and architecture selection
 - **LBEE Russian preset:** the GUI can preload the validated Russian menu text and build the bundled 1,034-patch `russian_preset.py` WinMM hook without manual entry
 - **LBEE custom PATCHES import:** the Luca DLL page can load a Python `.py` file that defines `PATCHES`, copy it as `custom_patches.py`, and generate the x86 `winmm.dll` directly from that table
-- **LBEE RTWorkQ dictionary editor (Windows):** export and replace the UTF-8 JSON dictionary in a user-supplied community `RTWorkQ.dll` hook. [Workflow](proxy%20dll/LBEE/README.md#community-rtworkq-hook)
+- **LBEE RTWorkQ dictionary editor (Windows / Linux):** export and replace the UTF-8 JSON dictionary in a user-supplied community `RTWorkQ.dll` hook. [Workflow](proxy%20dll/LBEE/README.md#community-rtworkq-hook)
 - **Bilingual GUI:** the title bar provides a persistent **Français / English** interface selector, including the Luca/LBEE workflow, help text, dialogs, and console controls
 - Image Export / Import (single file + batch folder mode)
 - Real-time console output with automatic expansion while a task is running
@@ -76,14 +78,27 @@ Une version Linux est disponible en binaires séparés (GUI + CLI). Voir les rel
 
 A Linux version is available as separate binaries (GUI + CLI). See the releases for download.
 
-The Luca Menu DLL and LBEE RTWorkQ workflows are available in the Windows GUI.
-They rely on Windows DLL loading and Win32 APIs.
+La version Linux inclut l’éditeur RTWorkQ et le générateur de DLL Windows
+pour Wine et Proton. Conservez le dossier `proxy dll` à côté des exécutables.
+Voir le [guide Linux](SourcesGUI-wails/GUI-Linux-README.md). Utilisez
+`bash tools/build-linux.sh` pour reconstruire les binaires depuis le dépôt.
+
+Linux can edit LBEE RTWorkQ dictionaries directly. Install Python 3.10+
+and MinGW-w64 for Windows menu DLLs. Run `./lucksystem-dll --help` for
+the headless workflow. See GUI-Linux-README.md for the GUI requirements.
 
 ---
 
 ## Patches
 
-### Version 3.35 — *(latest)*
+### Version 3.35b — *(latest)*
+
+54. **Luca Menu DLL on Windows and Linux** — Switching games or slots refreshes the text table, counters, executable hint and proxy file names. Filtering and editing update the selection count. The translation table uses the full panel width. RTWorkQ export buttons wrap on smaller windows.
+55. **Prebuilt Linux x86_64 release** — The Wails GUI, engine and `lucksystem-dll` are ready to run after extraction. The GUI uses GTK 3 and WebKitGTK 4.1. Install Python 3.10+ and MinGW-w64 to generate Windows menu DLLs for Wine or Proton.
+
+Sous Windows et Linux, le tableau et les compteurs suivent désormais le jeu et le slot sélectionnés. Les boutons RTWorkQ restent lisibles à la taille de fenêtre par défaut. Sous Linux, l’interface est précompilée. Voir le [guide Linux](SourcesGUI-wails/GUI-Linux-README.md).
+
+### Version 3.35
 
 52. **LBEE battle tables** — The LB_EN script export now includes
     `SEEN8500.txt` (142 items) and `SEEN8501.txt` (746 titles). Each line
@@ -179,7 +194,7 @@ The scripts supplied with the French mini-game translation pack can be recompile
     - Replaces the former ambiguous filling buttons with one target-language list: FR, FR (safe), ENG, ENG (safe), Arabic, Japanese, and Chinese.
     - The 86-entry shared catalog provides 84 safe French presets and preserves the tested Arabic-B/ASCII fallback behavior.
     - Generates review files and a ready-to-install `version.dll`; detects MinGW GCC or Visual Studio Build Tools automatically.
-    - Uses the `proxy dll` resource folder beside the Windows executables. The feature is intentionally unavailable in the Linux GUI for now.
+    - Uses the `proxy dll` resource folder beside the Windows executables. Linux support was added for v3.35b.
     - Fixes `lucksystem --version`, which now reports `2.3.2-yoremi.3.27` instead of being rejected by the legacy log flag parser.
 
 38. **Reusable Japanese/Chinese slot inventories** — `proxy dll/menu_catalog.json`, `proxy dll/tools/build_slot_profiles.py`

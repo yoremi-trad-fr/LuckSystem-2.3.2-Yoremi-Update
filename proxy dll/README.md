@@ -11,9 +11,9 @@ Tested on: **Kanon** (Steam), **AIR** (Steam), **Harmonia Full HD Edition**
 `version.dll` mode should work on other Luck Engine titles that import
 `VERSION.dll` and use the same supported architecture.
 
-> **Platform scope:** this toolkit and its GUI generator run on Windows.
-> The proxy relies on Windows DLL resolution, Win32 memory APIs, and forwarding
-> exports to the system DLL.
+> The generator runs on Windows and Linux. For Linux, install Python 3.10+
+> and MinGW-w64 for the Windows game's architecture. The result is a PE DLL
+> for Wine or Proton. See GUI-Linux-README.md in the Linux distribution.
 
 ---
 

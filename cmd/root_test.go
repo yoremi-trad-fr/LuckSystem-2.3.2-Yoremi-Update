@@ -3,7 +3,7 @@ package cmd
 import "testing"
 
 func TestForkVersion(t *testing.T) {
-	const want = "2.3.2-yoremi.3.35"
+	const want = "2.3.2-yoremi.3.35b"
 	if rootCmd.Version != want {
 		t.Fatalf("root version = %q, want %q", rootCmd.Version, want)
 	}

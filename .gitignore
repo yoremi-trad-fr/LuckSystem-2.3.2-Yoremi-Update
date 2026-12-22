@@ -31,3 +31,8 @@ Thumbs.db
 *.bak
 *.backup
 *.patch
+
+# Linux release archives and companion binary
+/dist/
+/lucksystem-dll
+/SourcesGUI-wails/lucksystem-dll

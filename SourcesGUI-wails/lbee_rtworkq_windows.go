@@ -1,3 +1,5 @@
+//go:build !rtworkq_portable
+
 package main
 
 import (
